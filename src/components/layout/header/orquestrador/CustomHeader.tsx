@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { NativeStackHeaderProps, useRouter } from 'expo-router';
+import { NativeStackHeaderProps, useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SharedValue } from 'react-native-reanimated';
 import { Colors } from '@colors/color';
@@ -18,6 +18,8 @@ import {
 } from '../';
 import { AttendanceMainHeader } from '../AttendanceMainHeader';
 import { AttendanceSubHeader } from '../AttendanceSubHeader';
+import { CustomCollorHeader } from '../CustomCollorHeader';
+import { FinancialMonthHeader } from '../FinancialMonthHeader';
 
 
 export function CustomHeader({ options }: NativeStackHeaderProps) {
@@ -31,7 +33,8 @@ export function CustomHeader({ options }: NativeStackHeaderProps) {
   const subProfile = (options as any).subProfile;
   const colorIcon = (options as any).colorIcon;
   const attendanceParams = (options as any).attendanceParams;
-
+  const financialParams = (options as any).financialParams;
+ 
   switch (headerType) {
 
     case 'home':
@@ -60,12 +63,12 @@ export function CustomHeader({ options }: NativeStackHeaderProps) {
       return( 
         <View style={{ paddingTop: statusBarHeights }}>
           <CategoryHeader title={title || "Categoria"} onBack={router.back}/>
-        </View>
+        </View> 
       );  
 
     case 'profile':  
       return( 
-        <View style={{ paddingTop: statusBarHeights }}> 
+        <View > 
           <ProfileHeader/> 
         </View>
       ); 
@@ -76,7 +79,12 @@ export function CustomHeader({ options }: NativeStackHeaderProps) {
           <SubProfile title={title || 'Categoria'} onBack={router.back} {...subProfile}/>
         </View>
       );
-
+    case 'customCollor':  
+      return(
+        <View style={{ paddingTop: statusBarHeights }}>
+          <CustomCollorHeader title={title || 'Categoria'} onBack={router.back} {...subProfile}/>
+        </View>
+      );
     case 'auth':
       return (
         <View style={[styles.safeAreaWhite, { paddingTop: statusBarHeights }]}>
@@ -102,9 +110,18 @@ export function CustomHeader({ options }: NativeStackHeaderProps) {
               onBack={attendanceParams?.onCustomBack || router.back} 
               {...attendanceParams} 
             />
-          </View>
+          </View> 
       );
-
+      case 'financialMonth':
+        return (
+          <View style={[styles.safeAreaWhite, { paddingTop: statusBarHeights }]}>
+            <FinancialMonthHeader
+              onBack={router.back} 
+              {...financialParams} 
+            />
+          </View>
+        );
+      
     case 'simple':
       return(
         <View style={[styles.safeAreaHome, { paddingTop: statusBarHeights }]}>
@@ -125,7 +142,6 @@ export function CustomHeader({ options }: NativeStackHeaderProps) {
           <EditeProfileHeader 
             onBack={router.back} 
             title={title} 
-            
           />
         </View>
       );
@@ -141,7 +157,6 @@ export function CustomHeader({ options }: NativeStackHeaderProps) {
   }
 }
 
-// Estilos estritos de encapsulamento do Orquestrador
 const styles = StyleSheet.create({
   safeAreaHome: {
     backgroundColor: Colors.white,
@@ -151,6 +166,9 @@ const styles = StyleSheet.create({
   },
   safeAreaWhite: {
     backgroundColor: Colors.white,
+  },
+  safeAreaButtom:{
+    backgroundColor:Colors.corButton
   },
   absoluteContainer: {
     position: 'absolute', 

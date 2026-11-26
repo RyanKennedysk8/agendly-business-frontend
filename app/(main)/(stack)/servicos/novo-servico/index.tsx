@@ -261,9 +261,10 @@ export default function NovoServicoScreen() {
           >
             <View style={styles.card}>
               <FormInput
-                label="Serviço *"
+                label="Serviço"
                 placeholder="Nome do serviço"
                 returnKeyType="done"
+                required
                 value={form.name}
                 onChangeText={(t) => {
                   form.setField('name', t);
@@ -275,11 +276,12 @@ export default function NovoServicoScreen() {
               <View style={styles.row}>
                 <View style={styles.halfInput}>
                   <FormInput
-                    label="Preço *"
+                    label="Preço"
                     placeholder="0,00"
                     prefix="R$"
                     keyboardType="numeric"
                     returnKeyType="done"
+                    required
                     value={form.price}
                     onChangeText={handlePriceChange}
                     onBlur={() => {
@@ -296,7 +298,7 @@ export default function NovoServicoScreen() {
 
                 <View style={styles.halfInput}>
                   <FormSelectTile
-                    label="Duração *"
+                    label="Duração"
                     value={formatDurationText(form.durationInMinutes)}
                     placeholder="00 min"
                     error={errors.duration}

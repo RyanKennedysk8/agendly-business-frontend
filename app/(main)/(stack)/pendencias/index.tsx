@@ -77,7 +77,7 @@ export default function PendenciasScreen() {
   };
 
   const handleNoShow = (id: string) => {
-    Alert.alert( 
+    Alert.alert(  
       'Confirmar Falta',
       'Deseja registrar que o cliente não compareceu?',
       [
@@ -89,7 +89,7 @@ export default function PendenciasScreen() {
             await markNoShow(id);
           }
         }
-      ]
+      ] 
     );
   };
 
@@ -99,14 +99,14 @@ export default function PendenciasScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content"/>
+      <StatusBar barStyle="light-content"/>
       <Stack.Screen 
         options={{ 
           headerShown: true,
           headerTitle: 'Atendimentos',
           headerType: 'attendanceSub',
           attendanceParams: {
-            subtitle: 'Checkouts pendentes e histórico',
+            subtitle: 'Checkouts pendentes e histórico'
           }
         } as any} 
       />
@@ -122,7 +122,7 @@ export default function PendenciasScreen() {
             if (item.type === 'header') {
               return (
               <View></View>
-              );
+              ); 
             }
             return (
               <AttendanceCard
@@ -159,9 +159,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white
   },
   listContent: { 
-    paddingVertical: a(10), 
     paddingHorizontal: l(10), 
-    paddingBottom: a(60) 
+    paddingTop:a(20),
+    paddingBottom: a(40)
   },
   dateHeaderContainer: { 
     paddingHorizontal: l(10),

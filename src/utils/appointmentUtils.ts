@@ -59,3 +59,17 @@ export const getThemeForAppointment = (item: AppointmentDetail | any) => {
 
   return { status: displayStatus, theme };
 };
+
+export const formatClientDisplayName = (clientName?: string | null): string => {
+  if (!clientName) return 'Sem nome';
+  const normalized = clientName.trim().toLowerCase();
+  if (
+    normalized === '' ||
+    normalized === 'sem cadastro' ||
+    normalized === 'cliente avulso' ||
+    normalized === 'sem nome'
+  ) {
+    return 'Sem nome';
+  }
+  return clientName.trim();
+};

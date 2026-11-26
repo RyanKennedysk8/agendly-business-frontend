@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, Image, RefreshControl } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { l, a, td } from '@/constants/responsive';
@@ -13,31 +13,55 @@ import { FabCustom } from '@/components/shared/FabCustom';
 
 import { useCompanyEmployees, EmployeeSummaryDTO } from '@/hooks/useCompanyEmployees';
 import { SkeletonList, EmployeeSkeleton } from '@/components/shared/SkeletonList';
-
+import { useManualAppointmentStore } from '@/store/useManualAppointmentStore';
 
 export default function FuncionariosScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const isSelectMode = mode === 'select';
+
+  const setEmployee = useManualAppointmentStore((state) => state.setEmployee);
+  const selectedEmployeeId = useManualAppointmentStore((state) => state.employee?.id);
+
   const [searchText, setSearchText] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
-
-  // Extraímos o refetch da API
   const { data: employees = [], isLoading, refetch } = useCompanyEmployees();
 
   const filteredEmployees = useMemo(() => {
     if (!searchText.trim()) return employees;
     const lowerSearch = searchText.toLowerCase().trim();
-    return employees.filter(emp => emp.name.toLowerCase().includes(lowerSearch));
+    return employees.filter((emp) => emp.name.toLowerCase().includes(lowerSearch));
   }, [searchText, employees]);
 
   const handleNewEmployee = () => {
     router.push('/(main)/(stack)/funcionarios/novo-funcionario' as any);
   };
 
-  const handleEditEmployee = (id: string) => {
-    router.push({ pathname: '/(main)/(stack)/funcionarios/novo-funcionario', params: { id } } as any);
-  };
+  const handleEditEmployee = useCallback(
+    (id: string) => {
+      router.push({ pathname: '/(main)/(stack)/funcionarios/novo-funcionario', params: { id } } as any);
+    },
+    [router]
+  );
+
+  const handleSelectEmployee = useCallback(
+    (item: EmployeeSummaryDTO | null) => {
+      if (!item) {
+        setEmployee(null);
+      } else {
+        setEmployee({
+          id: item.id,
+          name: item.name,
+          photoUrl: item.photoUrl,
+          specificOperatingHours: item.specificOperatingHours,
+        });
+      }
+      router.back();
+    },
+    [setEmployee, router]
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -48,100 +72,126 @@ export default function FuncionariosScreen() {
     }
   }, [refetch]);
 
-  const renderItem = useCallback(({ item }: { item: EmployeeSummaryDTO }) => {
-    const initials = item.name ? item.name.substring(0, 2).toUpperCase() : '?';
-    const hasCustomHours = item.specificOperatingHours && item.specificOperatingHours.length > 0;
+  const renderItem = useCallback(
+    ({ item }: { item: EmployeeSummaryDTO }) => {
+      const initials = item.name ? item.name.substring(0, 2).toUpperCase() : '?';
+      const hasCustomHours = item.specificOperatingHours && item.specificOperatingHours.length > 0;
+      const isSelected = isSelectMode && selectedEmployeeId === item.id;
 
-    return (
-      <Pressable 
-        style={styles.card}
-        onPress={() => handleEditEmployee(item.id)}
-      >
-        <View style={styles.avatarContainer}>
-          {item.photoUrl ? (
-            <Image source={{ uri: item.photoUrl }} style={styles.avatarImage} />
-          ) : (
-            <View style={styles.avatarFallback}>
-              <Text style={styles.avatarText}>{initials}</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.infoContainer}>
-          <Text style={styles.employeeName} numberOfLines={1}>{item.name}</Text>
-          
-          <View style={styles.metaRow}>
-            {hasCustomHours ? (
-              <View style={styles.statusWrapper}>
-                <Ionicons name="time" size={td(14)} color={Colors.green}/>
-                <Text style={styles.metaText}>Horários personalizados</Text>
-              </View>
+      return (
+        <Pressable
+          style={styles.card}
+          onPress={() => (isSelectMode ? handleSelectEmployee(item) : handleEditEmployee(item.id))}
+        >
+          <View style={styles.avatarContainer}>
+            {item.photoUrl ? (
+              <Image source={{ uri: item.photoUrl }} style={styles.avatarImage} />
             ) : (
-              <View style={styles.statusWrapper}>
-                <Ionicons name="calendar-outline" size={td(14)} color={Colors.corTextLight} />
-                <Text style={[styles.metaText, { color: Colors.corTextLight }]}>Horário padrão da loja</Text>
+              <View style={styles.avatarFallback}>
+                <Text style={styles.avatarText}>{initials}</Text>
               </View>
             )}
           </View>
-        </View>
 
-        <Ionicons name="chevron-forward" size={td(18)} color="#CBD5E1" />
-      </Pressable>
-    );
-  }, []);
+          <View style={styles.infoContainer}>
+            <Text style={styles.employeeName} numberOfLines={1}>
+              {item.name}
+            </Text>
+
+            <View style={styles.metaRow}>
+              {hasCustomHours ? (
+                <View style={styles.statusWrapper}>
+                  <Ionicons name="time" size={td(14)} color={Colors.green} />
+                  <Text style={styles.metaText}>Horários personalizados</Text>
+                </View>
+              ) : (
+                <View style={styles.statusWrapper}>
+                  <Ionicons name="calendar-outline" size={td(14)} color={Colors.corTextLight} />
+                  <Text style={[styles.metaText, { color: Colors.corTextLight }]}>Horário padrão da loja</Text>
+                </View>
+              )}
+            </View>
+          </View>
+
+          <Ionicons
+            name={isSelected ? 'checkmark-circle' : 'chevron-forward'}
+            size={td(20)}
+            color={isSelected ? Colors.corButton : '#CBD5E1'}
+          />
+        </Pressable>
+      );
+    },
+    [isSelectMode, selectedEmployeeId, handleSelectEmployee, handleEditEmployee]
+  );
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ headerShown: false }} />
-      
+
       <SearchHeaderScreens
-        title="Minha Equipe"
+        title={isSelectMode ? 'Selecionar Profissional' : 'Minha Equipe'}
         onBack={() => router.back()}
         searchValue={searchText}
         onSearchChange={setSearchText}
-        placeHolder='Buscar profissional...'
+        placeHolder="Buscar profissional..."
       />
 
       <View style={styles.listContainer}>
         {isLoading ? (
-          <SkeletonList 
-            count={7} 
-            ItemComponent={EmployeeSkeleton} 
-            contentContainerStyle={styles.listContent}
-          />
+          <SkeletonList count={7} ItemComponent={EmployeeSkeleton} contentContainerStyle={styles.listContent} />
         ) : (
           <FlashList
             data={filteredEmployees}
             renderItem={renderItem}
             keyExtractor={(item) => item.id}
-            extraData={searchText}
+            extraData={`${searchText}-${isSelectMode}-${selectedEmployeeId}`}
             contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + a(100) }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode='on-drag'
+            keyboardDismissMode="on-drag"
             ItemSeparatorComponent={() => <View style={styles.separator} />}
             alwaysBounceVertical={false}
             overScrollMode="never"
+            ListHeaderComponent={
+              isSelectMode && !searchText.trim() ? (
+                <>
+                  <Pressable style={styles.card} onPress={() => handleSelectEmployee(null)}>
+                    <View style={styles.avatarContainer}>
+                      <View style={styles.avatarFallback}>
+                        <Ionicons name="people-outline" size={td(20)} color="#64748B" />
+                      </View>
+                    </View>
+                    <View style={styles.infoContainer}>
+                      <Text style={styles.employeeName}>Qualquer profissional</Text>
+                      <Text style={[styles.metaText, { color: Colors.corTextLight }]}>
+                        Atribuição automática pela agenda
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={!selectedEmployeeId ? 'checkmark-circle' : 'chevron-forward'}
+                      size={td(20)}
+                      color={!selectedEmployeeId ? Colors.corButton : '#CBD5E1'}
+                    />
+                  </Pressable>
+                  <View style={styles.separator} />
+                </>
+              ) : null
+            }
             refreshControl={
-              <RefreshControl 
-                refreshing={refreshing} 
-                onRefresh={onRefresh} 
-                colors={[Colors.corButton ]} 
-                tintColor={Colors.corButton } 
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[Colors.corButton]}
+                tintColor={Colors.corButton}
               />
             }
-            scrollEventThrottle={16} 
+            scrollEventThrottle={16}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <Ionicons name="people-circle-outline" size={td(48)} color="#E2E8F0" />
                 <Text style={styles.emptyTitle}>Nenhum profissional encontrado</Text>
                 <Text style={styles.emptySubtitle}>
-                  {searchText 
-                    ? 'Tente buscar por outro nome.' 
-                    : 'Cadastre sua equipe para começar os agendamentos.'}
+                  {searchText ? 'Tente buscar por outro nome.' : 'Cadastre sua equipe para começar os agendamentos.'}
                 </Text>
               </View>
             }
@@ -149,10 +199,11 @@ export default function FuncionariosScreen() {
         )}
       </View>
 
-      <FabCustom onPress={handleNewEmployee} label='Novo Funcionário'/>
+      <FabCustom onPress={handleNewEmployee} label="Novo Funcionário" />
     </KeyboardAvoidingView>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
@@ -161,13 +212,13 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.white,
     paddingHorizontal: l(20),
     paddingVertical: a(14),
   },
   separator: {
     height: 1,
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.borderHairLine,
     marginLeft: l(76),
   },
   avatarContainer: { marginRight: l(16) },
@@ -185,7 +236,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: Colors.borderHairLine,
   },
   avatarText: {
     fontSize: td(16),

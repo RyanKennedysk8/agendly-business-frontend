@@ -31,28 +31,60 @@ export const getGlobalWorkBounds = () => {
     return { startHour: 8, endHour: 20 };
 };
 
-export const getDailyWorkBounds = (operatingHours: any[], date: Date) => {
-    if (!operatingHours || operatingHours.length === 0) {
-        return getGlobalWorkBounds();
-    }
 
+
+export const getDailyWorkBounds = (
+    operatingHours: any[],
+    date: Date,
+    appointments: any[] = []
+) => {
     const todayStr = DAYS_MAP[date.getDay()];
-    const storeSchedule = operatingHours.find((h: any) => h.daysOfWeek?.includes(todayStr));
+    const storeSchedule = operatingHours?.find((h: any) => h.daysOfWeek?.includes(todayStr));
 
-    if (!storeSchedule || !storeSchedule.openingTime || !storeSchedule.closingTime || storeSchedule.isDayOff) {
-        return { startHour: 8, endHour: 18 };
+    let baseStartHour = 8;
+    let baseEndHour = 18;
+
+    if (storeSchedule && storeSchedule.openingTime && storeSchedule.closingTime && !storeSchedule.isDayOff) {
+        baseStartHour = parseInt(storeSchedule.openingTime.split(':')[0], 10);
+        baseEndHour = parseInt(storeSchedule.closingTime.split(':')[0], 10);
     }
 
-    const startHour = parseInt(storeSchedule.openingTime.split(':')[0], 10);
-    const endHour = parseInt(storeSchedule.closingTime.split(':')[0], 10);
+    // Expande dinamicamente os limites caso existam agendamentos fora do expediente neste dia
+    let minHour = baseStartHour;
+    let maxHour = baseEndHour;
+
+    if (appointments && appointments.length > 0) {
+        const targetYear = date.getFullYear();
+        const targetMonth = date.getMonth();
+        const targetDay = date.getDate();
+
+        for (const appt of appointments) {
+            if (!appt.startTime || !appt.endTime) continue;
+
+            const sDate = new Date(appt.startTime);
+            if (
+                sDate.getFullYear() !== targetYear ||
+                sDate.getMonth() !== targetMonth ||
+                sDate.getDate() !== targetDay
+            ) {
+                continue;
+            }
+
+            const eDate = new Date(appt.endTime);
+            const apptStartH = sDate.getHours();
+            const apptEndH = eDate.getHours() + (eDate.getMinutes() > 0 ? 1 : 0);
+
+            if (apptStartH < minHour) minHour = apptStartH;
+            if (apptEndH > maxHour) maxHour = apptEndH;
+        }
+    }
 
     return {
-        startHour: Math.max(0, startHour - 1),
-        endHour: Math.min(24, endHour + 1)
+        startHour: Math.max(0, minHour - 1),
+        endHour: Math.min(24, maxHour + 1),
     };
 };
-
-
+ 
 export const isSlotClosedForEmployee = (
     employee: any, 
     date: Date, 

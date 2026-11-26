@@ -46,10 +46,11 @@ export type ColorPalette = {
     corBoxSearch:"#F8F8F8",
     corButtonSearch:"#E3E3E3",
 
-    corButton: '#008B8B', 
-    corButtonDisable: "rgba(0,139,139, 0.3)",
-    corButtonOff: "rgba(0,139,139, 0.1)",
-    corButtonRGB:"rgba(0,139,139, 1)",
+    // cor antiga'#008B8B' '#FF7A00' '#006400'
+    corButton: '#FF7A00', 
+    corButtonDisable: "rgba(255, 122, 0, 0.3)",
+    corButtonOff: "rgba(255, 122, 0, 0.1)",
+    corButtonRGB: "rgba(255, 122, 0, 1)",
   
     corText: '#262626',              
     corTextSecondary: '#525252', 

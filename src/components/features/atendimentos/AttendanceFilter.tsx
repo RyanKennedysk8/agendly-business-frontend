@@ -17,7 +17,7 @@ const FILTER_OPTIONS: FilterOption[] = [
   { value: 'AWAITING_COMPLETION', label: 'Pendentes' },
   { value: 'IN_PROGRESS', label: 'Em Andamento' },
   { value: 'COMPLETED', label: 'Finalizados' },
-  { value: 'CANCELLED', label: 'Cancelados / Faltas' },
+  { value: 'CANCELLED', label: 'Cancelados' },
 ];
 
 interface Props {
@@ -55,14 +55,14 @@ export const AttendanceFilter: React.FC<Props> = ({ activeFilter, onChange }) =>
 const styles = StyleSheet.create({
   container: {
     maxHeight: a(35),
+    paddingHorizontal:l(5)
   },
   content: {
-    paddingHorizontal: l(5),
     alignItems: 'center',
   },
   pill: {
-    paddingHorizontal: l(15),
-    paddingVertical: a(5),
+    paddingHorizontal: l(10),
+    paddingVertical: a(10),
     borderBottomWidth: 2,
     borderColor: 'transparent',
   },

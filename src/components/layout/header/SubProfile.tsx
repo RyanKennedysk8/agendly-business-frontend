@@ -38,6 +38,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: l(10),
     marginHorizontal: l(5),
     marginVertical: a(5),
+    marginBottom:a(10),
     borderRadius: td(8)
   },
   titleProfile: {

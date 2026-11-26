@@ -48,7 +48,6 @@ export const agendaHeaderStyles = StyleSheet.create({
         justifyContent: "space-between",
         height:a(40),
         paddingHorizontal: l(10),
-        marginBottom:a(10)
     },
     monthSelector: {
         flexDirection: 'row',

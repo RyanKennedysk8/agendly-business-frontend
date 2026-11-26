@@ -1,9 +1,9 @@
-import { useState, useMemo, useCallback} from 'react';
-import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, TouchableOpacity,Linking } from 'react-native';
+import { useState, useMemo, useCallback } from 'react';
+import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, TouchableOpacity, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 
 import { l, a, td } from '@/constants/responsive';
 import { Colors } from '@/colors/color';
@@ -14,6 +14,7 @@ import { FabCustom } from '@/components/shared/FabCustom';
 import { SkeletonList, ClientSkeleton } from '@/components/shared/SkeletonList';
 
 import { useCompanyClients, ClientSummaryDTO } from '@/hooks/useCompanyClients';
+import { useManualAppointmentStore } from '@/store/useManualAppointmentStore';
 
 const formatPhone = (phone: string) => {
   const p = phone.replace(/\D/g, '');
@@ -25,23 +26,24 @@ const formatPhone = (phone: string) => {
 export default function ClientesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  
-  const [searchText, setSearchText] = useState('');
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const isSelectMode = mode === 'select';
 
+  const setClient = useManualAppointmentStore((state) => state.setClient);
+  const selectedClientId = useManualAppointmentStore((state) => state.client?.id);
+
+  const [searchText, setSearchText] = useState('');
   const { data: clients = [], isLoading } = useCompanyClients();
 
   const filteredClients = useMemo(() => {
     if (!searchText.trim()) return clients;
-    
+
     const lowerSearch = searchText.toLowerCase().trim();
     const digitsOnlySearch = lowerSearch.replace(/\D/g, '');
 
-    return clients.filter(c => {
+    return clients.filter((c) => {
       const matchesName = c.name.toLowerCase().includes(lowerSearch);
-      const matchesPhone = digitsOnlySearch.length > 0 
-        ? c.phone.includes(digitsOnlySearch) 
-        : false;
-
+      const matchesPhone = digitsOnlySearch.length > 0 ? c.phone.includes(digitsOnlySearch) : false;
       return matchesName || matchesPhone;
     });
   }, [searchText, clients]);
@@ -49,85 +51,110 @@ export default function ClientesScreen() {
   const handleNewCustomer = () => {
     router.push('/(main)/(stack)/clientes/novo-cliente' as any);
   };
-  
-  const handleEditCustomer = (id: string) => {
-    router.push({ pathname: '/(main)/(stack)/clientes/novo-cliente', params: { id } } as any);
-  };
+
+  const handleEditCustomer = useCallback(
+    (id: string) => {
+      router.push({ pathname: '/(main)/(stack)/clientes/novo-cliente', params: { id } } as any);
+    },
+    [router]
+  );
+
+  const handleSelectCustomer = useCallback(
+    (item: ClientSummaryDTO) => {
+      setClient({
+        id: item.id,
+        name: item.name,
+        phone: item.phone,
+        photoUrl: (item as any).photoUrl ?? null,
+      });
+      router.back();
+    },
+    [setClient, router]
+  );
 
   const handleWhatsApp = (phone: string) => {
     const cleanPhone = phone.replace(/\D/g, '');
     Linking.openURL(`whatsapp://send?phone=55${cleanPhone}`);
   };
 
-  const renderItem = useCallback(({ item }: { item: ClientSummaryDTO }) => {
-    return (
-      <Pressable
-        style={styles.card}
-        onPress={() => handleEditCustomer(item.id)}
-      >
-        <View style={styles.infoContainer}>
-          <View style={styles.nameRow}>
-            <Text style={styles.customerName} numberOfLines={1}>
-              {item.name}
-            </Text>
-            {item.hasAppAccount && (
-              <Ionicons name="phone-portrait-outline" size={td(14)} color={Colors.corButton} style={styles.appIcon} />
-            )}
+  const renderItem = useCallback(
+    ({ item }: { item: ClientSummaryDTO }) => {
+      const isSelected = isSelectMode && selectedClientId === item.id;
+
+      return (
+        <Pressable
+          style={styles.card}
+          onPress={() => (isSelectMode ? handleSelectCustomer(item) : handleEditCustomer(item.id))}
+        >
+          <View style={styles.infoContainer}>
+            <View style={styles.nameRow}>
+              <Text style={styles.customerName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              {item.hasAppAccount && (
+                <Ionicons name="phone-portrait-outline" size={td(14)} color={Colors.corButton} style={styles.appIcon} />
+              )}
+            </View>
+            <Text style={styles.customerPhone}>{formatPhone(item.phone)}</Text>
           </View>
-          <Text style={styles.customerPhone}>
-            {formatPhone(item.phone)}
-          </Text>
-        </View>
 
-        <View style={styles.actionGroup}>
-          <TouchableOpacity 
-            style={styles.boxHandleCLick}
-            onPress={() => handleWhatsApp(item.phone)}
-          >
-            <Ionicons name="logo-whatsapp" size={td(16)} color={Colors.green || '#10B981'} />
-          </TouchableOpacity >
+          {isSelectMode ? (
+            <Ionicons
+              name={isSelected ? 'checkmark-circle' : 'chevron-forward'}
+              size={td(20)}
+              color={isSelected ? Colors.corButton : '#CBD5E1'}
+            />
+          ) : (
+            <View style={styles.actionGroup}>
+              <TouchableOpacity style={styles.boxHandleCLick} onPress={() => handleWhatsApp(item.phone)}>
+                <Ionicons name="logo-whatsapp" size={td(16)} color={Colors.green || '#10B981'} />
+              </TouchableOpacity>
 
-          <TouchableOpacity style={styles.boxHandleCLick} onPress={() => handleEditCustomer(item.id)}>
-            <Ionicons name="create-outline" size={td(16)} color={Colors.corTextSecondary} />
-          </TouchableOpacity >
-        </View>
-      </Pressable>
-    );
-  }, []);
+              <TouchableOpacity style={styles.boxHandleCLick} onPress={() => handleEditCustomer(item.id)}>
+                <Ionicons name="create-outline" size={td(16)} color={Colors.corTextSecondary} />
+              </TouchableOpacity>
+            </View>
+          )}
+        </Pressable>
+      );
+    },
+    [isSelectMode, selectedClientId, handleSelectCustomer, handleEditCustomer]
+  );
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ headerShown: false }} />
 
       <SearchHeaderScreens
-        title="Meus Clientes"
-        placeHolder='Buscar por nome ou telefone...'
+        title={isSelectMode ? 'Selecionar Cliente' : 'Meus Clientes'}
+        placeHolder="Buscar por nome ou telefone..."
         onBack={() => router.back()}
         searchValue={searchText}
         onSearchChange={setSearchText}
       />
-    
+
       <View style={styles.listContainer}>
         {isLoading ? (
-           <SkeletonList 
-             count={8} 
-             ItemComponent={ClientSkeleton} 
-             contentContainerStyle={styles.listContent} 
-             separatorStyle={{ display: 'none' }}
-           />
+          <SkeletonList
+            count={8}
+            ItemComponent={ClientSkeleton}
+            contentContainerStyle={styles.listContent}
+            separatorStyle={{ display: 'none' }}
+          />
         ) : (
           <FlashList
             data={filteredClients}
             renderItem={renderItem}
             keyExtractor={(item) => item.id}
+            extraData={`${isSelectMode}-${selectedClientId}`}
             contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + a(100) }]}
             showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled" 
-            keyboardDismissMode='on-drag'
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             ItemSeparatorComponent={() => <View style={styles.separator} />}
             ListEmptyComponent={
-              <EmptyList 
-                message="Nenhum cliente encontrado" 
+              <EmptyList
+                message="Nenhum cliente encontrado"
                 subMessage={searchText ? 'Tente buscar com outros termos.' : 'Cadastre seu primeiro cliente para começar.'}
               />
             }
@@ -135,7 +162,7 @@ export default function ClientesScreen() {
         )}
       </View>
 
-      <FabCustom onPress={handleNewCustomer} label='Novo cliente'/>
+      <FabCustom onPress={handleNewCustomer} label="Novo cliente" />
     </KeyboardAvoidingView>
   );
 }
@@ -149,8 +176,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: l(20),
     paddingVertical: a(12),
-    borderBottomColor: Colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth
+    borderBottomColor: Colors.borderHairLine,
+    borderBottomWidth: 1
   },
   separator: { height: 0 },
   infoContainer: { flex: 1, justifyContent: 'center', paddingRight: l(12) },
@@ -167,6 +194,6 @@ const styles = StyleSheet.create({
     height: td(36),
     borderRadius: td(8),
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.borderHairLine,
   },
 });

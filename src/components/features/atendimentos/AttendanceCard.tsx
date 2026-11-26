@@ -27,7 +27,7 @@ export const AttendanceCard: React.FC<Props> = ({ item, onComplete, onNoShow, on
   .replace('.', '').replace(/^./, (char) => char.toUpperCase());
   const timeStr = new Date(item.startTime).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   return (
-    <View style={[styles.card, { borderLeftColor: theme.text }]}>
+    <View style={[styles.card, {shadowColor:theme.border}]}>
       <View style={styles.header}>
         <View style={styles.timeGroup}>
           <Text style={styles.time}>{formatTime(item.startTime)} - {formatTime(item.endTime)}</Text>
@@ -78,17 +78,16 @@ export const AttendanceCard: React.FC<Props> = ({ item, onComplete, onNoShow, on
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.white,
-    borderRadius: td(2),
+    borderRadius: td(8),
     padding: l(16),
     marginBottom: a(12),
     borderWidth: 1,
     borderColor: Colors.borderHairLine,
-    borderLeftWidth: 4,
-    shadowColor: '#000',
+  
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3, 
+    shadowOpacity: 0.6,
+    shadowRadius: 4,
+    elevation: 2, 
   },
   header: {
     flexDirection: 'row',

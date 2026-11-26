@@ -9,13 +9,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from '@/hooks/useFonts';
 import { CustomHeader } from '@/components/layout/header/orquestrador/CustomHeader';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'; // O contexto que você vai colar aqui
-import { Colors } from '@/colors/color';
+
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '@/components/shared/ToastBase';
 
 SplashScreen.preventAutoHideAsync();
 
-// 1. Instância do React Query (Preparando o terreno para as requisições da API)
+// Instância do React Query (Preparando o terreno para as requisições da API)
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -25,7 +25,7 @@ const queryClient = new QueryClient({
   },
 });
 
-// 2. Componente Interno: Responsável por gerenciar o Roteamento Condicional (Auth Guard)
+// Componente Interno: Responsável por gerenciar o Roteamento Condicional (Auth Guard)
 function InitialLayout() {
   const { token, isLoading: isAuthLoading } = useAuth();
   const segments = useSegments();
@@ -85,7 +85,6 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          {/* O AuthProvider encapsula a lógica de rotas */}
           <AuthProvider>
             <InitialLayout />
             <Toast config={toastConfig} topOffset={60} />

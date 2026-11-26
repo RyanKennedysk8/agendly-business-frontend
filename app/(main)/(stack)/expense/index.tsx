@@ -50,7 +50,7 @@ export default function CreateExpenseScreen() {
 
     try {
       await createExpense({
-        companyId: company?.id || null,
+        companyId: company?.id || null, 
         description: expenseDesc.trim(),
         category: expenseCategory,
         amount: parsedAmount,
@@ -65,22 +65,22 @@ export default function CreateExpenseScreen() {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen 
-            options={{ 
-            headerShown: true,
-            headerTitle: 'Lançar gasto',
-            headerType: 'attendanceSub',
-            attendanceParams: {
+        options={{ 
+          headerShown: true,
+          headerTitle: 'Lançar gasto',
+          headerType: 'subProfile',
+          attendanceParams: {
             subtitle: 'Caixa aberto',
-            }
+          }
         } as any} 
-        />
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.formSection}>
           <Text style={styles.inputLabel}>O que foi comprado ou pago?</Text>
           <TextInput
             style={styles.input}
-            placeholder="Ex: 5 Pomadas / 1 Café e Água"
+            placeholder="Nome do produto"
             value={expenseDesc}
             onChangeText={setExpenseDesc}
           />
@@ -136,9 +136,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.white,
+    borderTopRightRadius:td(20),
+    borderTopLeftRadius:td(20),
   },
   scrollContent: {
-    padding: l(10),
+    paddingHorizontal: l(10),
+    paddingVertical:a(15)
   },
   formSection: {
     backgroundColor: Colors.white,
@@ -146,11 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: td(12),
     borderWidth: 1,
     borderColor: Colors.borderHairLine,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3, 
+    
   },
   inputLabel: {
     fontSize: td(12),
@@ -204,8 +203,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: l(16),
     paddingTop: a(10),
     paddingBottom: a(30),
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderHairLine,
   },
   btnSaveExpense: {
     backgroundColor: Colors.error,

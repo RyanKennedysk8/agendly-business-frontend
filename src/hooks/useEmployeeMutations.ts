@@ -9,7 +9,7 @@ export const useEmployeeMutations = () => {
       const response = await api.post('/employees/my-company', data);
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: () => { 
       queryClient.invalidateQueries({ queryKey: ['company-employees'] });
     },
   });

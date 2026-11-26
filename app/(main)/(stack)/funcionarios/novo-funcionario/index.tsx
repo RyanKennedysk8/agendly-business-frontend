@@ -30,10 +30,7 @@ import { EditeProfileHeader } from '@/components/layout/header';
 import { useEmployeeMutations } from '@/hooks/useEmployeeMutations';
 import { useCompanyEmployees } from '@/hooks/useCompanyEmployees';
 import { useMyCompany } from '@/hooks/useMyCompany';
-import {
-  useOperatingHoursStore,
-  WeekSchedule,
-} from '@/store/useOperatingHoursStore';
+import { useOperatingHoursStore } from '@/store/useOperatingHoursStore';
 
 interface FormErrors {
   name?: boolean;
@@ -41,101 +38,10 @@ interface FormErrors {
   email?: boolean;
 }
 
-const mapApiHoursToWeekSchedule = (apiHours: any[]): WeekSchedule => {
-  const week: WeekSchedule = {MONDAY: {
-      isOpen: false,
-      openTime: '09:00',
-      closeTime: '18:00',
-      breaks: [],
-    },
-    TUESDAY: {
-      isOpen: false,
-      openTime: '09:00',
-      closeTime: '18:00',
-      breaks: [],
-    },
-    WEDNESDAY: {
-      isOpen: false,
-      openTime: '09:00',
-      closeTime: '18:00',
-      breaks: [],
-    },
-    THURSDAY: {
-      isOpen: false,
-      openTime: '09:00',
-      closeTime: '18:00',
-      breaks: [],
-    },
-    FRIDAY: {
-      isOpen: false,
-      openTime: '09:00',
-      closeTime: '18:00',
-      breaks: [],
-    },
-    SATURDAY: {
-      isOpen: false,
-      openTime: '09:00',
-      closeTime: '18:00',
-      breaks: [],
-    },
-    SUNDAY: {
-      isOpen: false,
-      openTime: '09:00',
-      closeTime: '18:00',
-      breaks: [],
-    },
-  };
-
-  if (!apiHours || apiHours.length === 0) {
-    return week;
-  }
-
-  apiHours.forEach((oh: any) => {
-    oh.daysOfWeek.forEach((day: string) => {
-      if (week[day]) {
-        week[day].isOpen = true;
-        week[day].openTime = oh.openingTime
-          ? oh.openingTime.substring(0, 5)
-          : '09:00';
-        week[day].closeTime = oh.closingTime
-          ? oh.closingTime.substring(0, 5)
-          : '18:00';
-
-        if (oh.breakStartTime && oh.breakEndTime) {
-          week[day].breaks = [
-            {
-              id: Math.random().toString(),
-              start: oh.breakStartTime.substring(0, 5),
-              end: oh.breakEndTime.substring(0, 5),
-            },
-          ];
-        }
-      }
-    });
-  });
-
-  return week;
-};
-
-// 2. Helper NOVO: Converte do formato do App (Zustand) de volta para o payload da API (Java)
-const formatScheduleToApi = (schedule: WeekSchedule) => {
-  const apiPayload = [];
-
-  for (const [day, data] of Object.entries(schedule)) {
-    if (data.isOpen) {
-      apiPayload.push({
-        daysOfWeek: [day],
-        openingTime: `${data.openTime}:00`,
-        closingTime: `${data.closeTime}:00`,
-        breakStartTime:
-          data.breaks.length > 0 ? `${data.breaks[0].start}:00` : null,
-        breakEndTime:
-          data.breaks.length > 0 ? `${data.breaks[0].end}:00` : null,
-      });
-    }
-  }
-
-  return apiPayload;
+// Garante que o horário enviado para o Java tenha os segundos ("HH:mm:00")
+const ensureJavaLocalTimeFormat = (timeStr?: string | null) => {
+  if (!timeStr) return null;
+  return timeStr.length === 5 ? `${timeStr}:00` : timeStr;
 };
 
 export default function NovoFuncionarioScreen() {
@@ -145,8 +51,7 @@ export default function NovoFuncionarioScreen() {
 
   const { data: employees = [] } = useCompanyEmployees();
   const { data: myCompany } = useMyCompany();
-  const { createEmployee, updateEmployee, deleteEmployee } =
-    useEmployeeMutations();
+  const { createEmployee, updateEmployee, deleteEmployee } = useEmployeeMutations();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -156,17 +61,11 @@ export default function NovoFuncionarioScreen() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // INICIALIZAÇÃO SILENCIOSA DOS DADOS
+  // INICIALIZAÇÃO SILENCIOSA DOS DADOS NA STORE COMPARTILHADA
   useEffect(() => {
     if (myCompany && employees.length >= 0 && !isHydrated) {
-      // 1. Pega os limites da loja
-      const companyLimits = mapApiHoursToWeekSchedule(
-        myCompany.operatingHours
-      );
+      let employeeCustomHours: any[] | null = null;
 
-      let scheduleToUse = companyLimits;
-
-      // 2. Preenche os dados pessoais se for edição
       if (isEditing) {
         const employeeToEdit = employees.find((e) => e.id === id);
 
@@ -176,22 +75,22 @@ export default function NovoFuncionarioScreen() {
           setEmail(employeeToEdit.email || '');
           setPhotoUrl(employeeToEdit.photoUrl || null);
 
-          // 3. Verifica se o funcionário tem horários personalizados reais no banco
           if (
             employeeToEdit.specificOperatingHours &&
             employeeToEdit.specificOperatingHours.length > 0
           ) {
-            scheduleToUse = mapApiHoursToWeekSchedule(
-              employeeToEdit.specificOperatingHours
-            );
+            employeeCustomHours = employeeToEdit.specificOperatingHours;
           }
         }
       }
 
-      // 4. Injeta os dados no Zustand logo que a tela abre
-      useOperatingHoursStore
-        .getState()
-        .initialize('EMPLOYEE', scheduleToUse, companyLimits);
+      // Injeta os horários do funcionário (ou copia os da loja se for novo) + trava com os limites da loja
+      useOperatingHoursStore.getState().loadFromApi({
+        context: 'EMPLOYEE',
+        isEditingExistingCompany: false,
+        apiHours: employeeCustomHours,
+        companyApiHoursBounds: myCompany.operatingHours,
+      });
 
       setIsHydrated(true);
     }
@@ -206,10 +105,7 @@ export default function NovoFuncionarioScreen() {
     }
 
     if (raw.length > 7) {
-      formatted = `(${raw.substring(0, 2)}) ${raw.substring(
-        2,
-        7
-      )}-${raw.substring(7, 11)}`;
+      formatted = `(${raw.substring(0, 2)}) ${raw.substring(2, 7)}-${raw.substring(7, 11)}`;
     }
 
     setPhone(formatted);
@@ -218,8 +114,7 @@ export default function NovoFuncionarioScreen() {
 
   const handleSelectPhoto = async () => {
     try {
-      const { status } =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (status !== 'granted') {
         Toast.show({
@@ -227,7 +122,6 @@ export default function NovoFuncionarioScreen() {
           text1: 'Permissão Negada',
           text2: 'Precisamos de acesso à galeria.',
         });
-
         return;
       }
 
@@ -263,15 +157,11 @@ export default function NovoFuncionarioScreen() {
       newErrors.phone = true;
     }
 
-    if (
-      email.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       newErrors.email = true;
     }
 
     setErrors(newErrors);
-
     return Object.keys(newErrors).length === 0;
   };
 
@@ -284,17 +174,18 @@ export default function NovoFuncionarioScreen() {
         text1: 'Erro de validação',
         text2: 'Preencha os campos obrigatórios.',
       });
-
       return;
     }
 
-    // 1. Resgata os horários que estão salvos na memória do Zustand
-    const currentScheduleInStore =
-      useOperatingHoursStore.getState().getFormattedPayload();
-
-    // 2. Converte para a estrutura JSON que o Spring Boot exige
-    const formattedOperatingHours =
-      formatScheduleToApi(currentScheduleInStore);
+    // Resgata o payload da Store e formata no padrão HH:mm:00 para o Spring Boot
+    const rawStorePayload = useOperatingHoursStore.getState().toApiPayload();
+    const formattedOperatingHours = rawStorePayload.map((item) => ({
+      daysOfWeek: item.daysOfWeek,
+      openingTime: ensureJavaLocalTimeFormat(item.openingTime),
+      closingTime: ensureJavaLocalTimeFormat(item.closingTime),
+      breakStartTime: ensureJavaLocalTimeFormat(item.breakStartTime),
+      breakEndTime: ensureJavaLocalTimeFormat(item.breakEndTime),
+    }));
 
     const payload = {
       name: name.trim(),
@@ -339,6 +230,15 @@ export default function NovoFuncionarioScreen() {
   };
 
   const handleDelete = () => {
+
+    if (employees.length <= 1) {
+      Toast.show({
+        type: 'error',
+        text1: 'Ação não permitida',
+        text2: 'A loja precisa manter pelo menos 1 profissional ativo.',
+      });
+      return;
+    }
     Alert.alert(
       'Excluir Profissional',
       'Tem certeza que deseja excluir? Esta ação removerá o profissional de todos os serviços vinculados.',
@@ -362,10 +262,14 @@ export default function NovoFuncionarioScreen() {
 
                 router.back();
               }
-            } catch (error) {
+            } catch (error: any) {
               Toast.show({
                 type: 'error',
-                text1: 'Erro ao excluir',
+                text1: 'Não foi possível excluir',
+                text2:
+                  error?.response?.data?.error ||
+                  error?.response?.data?.message ||
+                  'Erro ao remover o profissional.',
               });
             }
           },
@@ -381,11 +285,9 @@ export default function NovoFuncionarioScreen() {
         text1: 'Aguarde',
         text2: 'Carregando dados da loja...',
       });
-
       return;
     }
 
-    // Como os dados já foram injetados no useEffect na abertura da tela, apenas abrimos a rota
     router.push('/(shared)/horarios/' as any);
   };
 
@@ -405,11 +307,7 @@ export default function NovoFuncionarioScreen() {
           headerShown: true,
           header: () => (
             <EditeProfileHeader
-              title={
-                isEditing
-                  ? 'Editar Profissional'
-                  : 'Novo Profissional'
-              }
+              title={isEditing ? 'Editar Profissional' : 'Novo Profissional'}
               onBack={() => router.back()}
             />
           ),
@@ -432,10 +330,7 @@ export default function NovoFuncionarioScreen() {
               onPress={handleSelectPhoto}
             >
               {photoUrl ? (
-                <Image
-                  source={{ uri: photoUrl }}
-                  style={styles.photoImage}
-                />
+                <Image source={{ uri: photoUrl }} style={styles.photoImage} />
               ) : (
                 <View style={styles.photoFallback}>
                   <Ionicons
@@ -447,56 +342,46 @@ export default function NovoFuncionarioScreen() {
               )}
 
               <View style={styles.editBadge}>
-                <Ionicons
-                  name="pencil"
-                  size={td(12)}
-                  color="#FFF"
-                />
+                <Ionicons name="pencil" size={td(12)} color="#FFF" />
               </View>
             </TouchableOpacity>
 
-            <Text style={styles.photoHint}>
-              Toque para alterar a foto
-            </Text>
+            <Text style={styles.photoHint}>Toque para alterar a foto</Text>
           </View>
 
           <View style={styles.card}>
             <FormInput
-              label="Nome Completo *"
-              placeholder="Ex: Carlos Silva"
+              label="Nome Completo"
+              placeholder="Nome"
               value={name}
+              required
               onChangeText={(t) => {
                 setName(t);
-                setErrors((prev) => ({
-                  ...prev,
-                  name: false,
-                }));
+                setErrors((prev) => ({ ...prev, name: false }));
               }}
               error={errors.name}
             />
 
             <FormInput
-              label="Telefone (WhatsApp) *"
+              label="Telefone (WhatsApp)"
               placeholder="(00) 00000-0000"
               keyboardType="phone-pad"
               value={phone}
+              required
               onChangeText={handlePhoneChange}
               error={errors.phone}
               maxLength={15}
             />
 
             <FormInput
-              label="E-mail (Opcional)"
+              label="E-mail"
               placeholder="Ex: carlos@email.com"
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
               onChangeText={(t) => {
                 setEmail(t);
-                setErrors((prev) => ({
-                  ...prev,
-                  email: false,
-                }));
+                setErrors((prev) => ({ ...prev, email: false }));
               }}
               error={errors.email}
             />
@@ -512,17 +397,8 @@ export default function NovoFuncionarioScreen() {
           </View>
         </ScrollView>
       ) : (
-        <View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          <ActivityIndicator
-            size="large"
-            color={Colors.corButton}
-          />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={Colors.corButton} />
         </View>
       )}
 
@@ -533,32 +409,20 @@ export default function NovoFuncionarioScreen() {
             onPress={handleDelete}
             disabled={isPending}
           >
-            <Ionicons
-              name="trash-outline"
-              size={td(22)}
-              color="#F43F5E"
-            />
+            <Ionicons name="trash-outline" size={td(22)} color="#F43F5E" />
           </TouchableOpacity>
         )}
 
         <Pressable
-          style={[
-            styles.saveButton,
-            isPending && styles.saveButtonPending,
-          ]}
+          style={[styles.saveButton, isPending && styles.saveButtonPending]}
           onPress={handleSave}
           disabled={isPending}
         >
           {isPending ? (
-            <ActivityIndicator
-              color="#FFFFFF"
-              size="small"
-            />
+            <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
             <Text style={styles.saveButtonText}>
-              {isEditing
-                ? 'Salvar Alterações'
-                : 'Cadastrar Profissional'}
+              {isEditing ? 'Salvar Alterações' : 'Cadastrar Profissional'}
             </Text>
           )}
         </Pressable>
@@ -566,6 +430,8 @@ export default function NovoFuncionarioScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+// Mantenha o seu bloco const styles = StyleSheet.create({ ... }) original do NovoFuncionarioScreen abaixo
 
 const styles = StyleSheet.create({
   container: {

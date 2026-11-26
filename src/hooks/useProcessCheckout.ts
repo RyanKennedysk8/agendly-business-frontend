@@ -13,6 +13,8 @@ export const useProcessCheckout = () => {
       queryClient.invalidateQueries({ queryKey: ['attendance-history'] });
       queryClient.invalidateQueries({ queryKey: ['daily-queue'] });
       queryClient.invalidateQueries({ queryKey: ['standalone-sales'] });
+      queryClient.invalidateQueries({ queryKey: ['financial-summary'] });
+      queryClient.invalidateQueries({queryKey: ['agenda'], exact: false}) 
     },
   });
 };

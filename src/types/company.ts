@@ -44,7 +44,7 @@ export interface CompanyDetailResponse {
   name: string;
   categoryName: string;  
   displayName:string;
-  logoUrl: string | null;
+  logoUrl: string | null; 
   images: string[]; 
   allowsEmployeeChoice: boolean;
   isRecommended: boolean;

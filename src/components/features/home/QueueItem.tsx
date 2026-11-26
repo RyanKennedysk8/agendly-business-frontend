@@ -7,7 +7,7 @@ import { fonts } from '@/assets/fonts/fonts';
 import { Colors, AppointmentStatus, StatusTheme } from '@/colors/color';
 
 import { AppointmentDetail } from '@/types/appointments';
-import { getDisplayStatus, getStatusIcon, getStatusLabel, getThemeForAppointment } from '@/utils/appointmentUtils';
+import { formatClientDisplayName, getDisplayStatus, getStatusIcon, getStatusLabel, getThemeForAppointment } from '@/utils/appointmentUtils';
 
 interface Props {
   item: AppointmentDetail;
@@ -50,7 +50,7 @@ export const QueueItem: React.FC<Props> = ({
 
       <View style={styles.details}>
         <Text style={styles.clientName}>
-          {item.clientName}
+          {formatClientDisplayName(item.clientName)}
         </Text>
 
         <Text style={styles.service}>

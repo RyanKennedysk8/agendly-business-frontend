@@ -1,68 +1,98 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, StatusBar, ActivityIndicator, Text, RefreshControl } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Stack, useRouter } from 'expo-router';
+
 import { QuickActionsPanel } from '@/components/features/home/QuickActionsPanel';
 import { FinancialDashboard } from '@/components/features/home/FinancialDashboard';
 import { DailyQueue } from '@/components/features/home/DailyQueue';
+import { QuickScheduleCard } from '@/components/features/home/QuickScheduleCard';
+
 import { l, a, td } from '@/constants/responsive';
-import { Stack, useRouter } from 'expo-router';
 import { Colors } from '@/colors/color';
 import { QUICK_ACTIONS } from '@/mocks/home';
-import { QuickScheduleCard } from '@/components/features/home/QuickScheduleCard';
 import { fonts } from '@/assets/fonts/fonts';
 
 import { useDailyQueue } from '@/hooks/useDailyQueue';
-
-const mockFinancial = { revenue: 1450.00, expenses: 320.50 };
+import { useMyCompany } from '@/hooks/useMyCompany';
+import { useFinancialSummary } from '@/hooks/useFinancialSummary';
+import { useManualAppointmentStore } from '@/store/useManualAppointmentStore';
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-
-  // Puxamos também o 'refetch' para forçar a atualização manual
-  const { data: queueData = [], isLoading: isQueueLoading, refetch } = useDailyQueue();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Função disparada quando o usuário arrasta a tela para baixo
+  // Competência do mês atual para o resumo financeiro da Home
+  const { currentYear, currentMonth, monthName } = useMemo(() => {
+    const now = new Date();
+    const rawMonth = now.toLocaleDateString('pt-BR', { month: 'long' });
+    return {
+      currentYear: now.getFullYear(),
+      currentMonth: now.getMonth(),
+      monthName: rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1),
+    };
+  }, []);
+
+  const { data: company } = useMyCompany();
+
+  // Hook da Fila do Dia
+  const { 
+    data: queueData = [], 
+    isLoading: isQueueLoading, 
+    refetch: refetchQueue 
+  } = useDailyQueue();
+
+  // Hook do Resumo Financeiro Real do Mês Vigente
+  const { 
+    data: financialSummary, 
+    isLoading: isFinancialLoading, 
+    refetch: refetchFinancial 
+  } = useFinancialSummary(currentYear, currentMonth, company?.id);
+
+  // Atualiza Fila e Financeiro simultaneamente ao puxar a tela para baixo
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await refetch();
+    await Promise.all([refetchQueue(), refetchFinancial()]);
     setRefreshing(false);
-  }, [refetch]);
+  }, [refetchQueue, refetchFinancial]);
 
   const handleActionPress = (route: string) => router.push(route as any);
-  const handleViewQueue = () => router.push('/(main)/(tabs)/agendamento');
-  const handleViewFinance = () => router.push('/(main)/(tabs)/atendimento');
-  const handleManualSchedule = () => router.push('/(main)/(tabs)/agendamento');
+  const handleViewQueue = () => router.push('/(main)/(stack)/pendencias' as any);
+  // Leva direto para a Stack de Balanço Financeiro ao clicar no card da Home
+  const handleViewFinance = () => router.push('/(main)/(stack)/financeiro' as any);
+  const handleManualSchedule = () => {
+    useManualAppointmentStore.getState().initForm();
+    router.push('/(shared)/novo-agendamento/' as any);
+  };
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={'dark-content'}/>
+      <StatusBar barStyle={'dark-content'} />
+
       <Stack.Screen 
         options={{
-          headerType:"home",
-          homeHeaderParams:{
-            userName:"Ryan Kennedy"
-          }
+          headerType: 'home',
+          homeHeaderParams: {
+            userName: 'Ryan Kennedy',
+          },
         } as any}
       />
+
       <ScrollView 
         style={styles.container}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        // Ativa o pull-to-refresh nativo
         refreshControl={
           <RefreshControl 
             refreshing={refreshing} 
             onRefresh={onRefresh} 
-            colors={[Colors.corButton]} // Cor do loader no Android
-            tintColor={Colors.corButton} // Cor do loader no iOS
+            colors={[Colors.corButton]}
+            tintColor={Colors.corButton}
           />
-        }
+        } 
       >
         <Animated.View entering={FadeInDown.delay(100).duration(400).springify()}>
-          <QuickActionsPanel actions={QUICK_ACTIONS} onActionPress={handleActionPress}/>
+          <QuickActionsPanel actions={QUICK_ACTIONS} onActionPress={handleActionPress} />
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(300).duration(400).springify()}>
@@ -71,8 +101,11 @@ export default function HomeScreen() {
 
         <Animated.View entering={FadeInDown.delay(200).duration(400).springify()}>
           <FinancialDashboard 
-            revenue={mockFinancial.revenue} 
-            expenses={mockFinancial.expenses} 
+            revenue={financialSummary?.grossRevenue ?? 0} 
+            expenses={financialSummary?.totalExpenses ?? 0}
+            netProfit={financialSummary?.netProfit ?? 0}
+            monthLabel={monthName}
+            isLoading={isFinancialLoading && !refreshing}
             onViewDetails={handleViewFinance}  
           />
         </Animated.View>
@@ -100,7 +133,7 @@ const styles = StyleSheet.create({
   container: { 
     flex: 1, 
     backgroundColor: Colors.white,
-    paddingTop: a(5)
+    paddingTop: a(5),
   },
   scrollContent: { 
     paddingHorizontal: l(10), 
@@ -108,7 +141,7 @@ const styles = StyleSheet.create({
     paddingTop: a(10),
     alignSelf: 'center', 
     width: '100%',
-  },
+  }, 
   loadingBox: {
     backgroundColor: '#FFFFFF',
     borderRadius: td(16),
@@ -124,5 +157,5 @@ const styles = StyleSheet.create({
     fontSize: td(14),
     fontFamily: fonts.robotoMedium,
     color: Colors.corTextLight,
-  }
+  },
 });

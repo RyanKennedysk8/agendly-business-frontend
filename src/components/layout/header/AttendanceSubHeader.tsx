@@ -89,12 +89,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: td(16),
     fontFamily: fonts.robotoBold,
-    color: Colors.corTextTitle,
+    color: Colors.corText,
   },
   subtitle: {
     fontSize: td(11),
     fontFamily: fonts.robotoRegular,
-    color: Colors.corTextSecondary,
+    color: Colors.corText,
     marginTop: a(1),
   },
   rightContainer: {

@@ -285,16 +285,17 @@ export default function AtendimentoHubScreen() {
       <Stack.Screen 
         options={{ 
           headerShown: true,
-          headerTitle: 'Caixa & Operação',
+          headerTitle: 'Caixa & Operação', 
           headerType: 'attendanceMain',
           attendanceParams: {
             rightLabel: 'Balanço',
             rightIcon: 'bar-chart-outline',
-            onRightPress: () => Alert.alert('Em breve', 'Stack de Gestão Financeira detalhada será conectada aqui.'),
+            onRightPress: () => router.push('/(main)/(stack)/financeiro' as any)
           }
         } as any} 
       />
       <View style={styles.listWrapper}>
+        <View></View>
         <FlashList
           data={ledgerList}
           keyExtractor={(item) => item.id}
@@ -334,7 +335,6 @@ const styles = StyleSheet.create({
     paddingBottom: a(15),
     marginHorizontal: l(5),
   },
-
   pendingBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -345,9 +345,6 @@ const styles = StyleSheet.create({
     borderRadius: td(12),
     padding: l(12),
     marginBottom: a(12),
-  
-    
-    
   }, 
   pendingBannerClean: {
     backgroundColor: '#F8FAFC',
@@ -358,8 +355,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: l(10),
-    flex: 1,
-    
+    flex: 1, 
   },
   pendingBadgeIcon: {
     width: td(40),
@@ -380,7 +376,6 @@ const styles = StyleSheet.create({
     color: Colors.corTextSecondary,
     marginTop: a(2),
   },
-
   quickActionsRow: {
     flexDirection: 'row',
     gap: l(10),

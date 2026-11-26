@@ -18,6 +18,7 @@ interface FormInputProps extends TextInputProps {
   error?: string | boolean;
   prefix?: string;
   suffix?: string;
+  required?:boolean;
 
   // Controle numérico
   numericControls?: boolean;
@@ -31,6 +32,7 @@ export function FormInput({
   error,
   prefix,
   suffix,
+  required,
   style,
   onFocus,
   onBlur,
@@ -84,10 +86,15 @@ export function FormInput({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, hasError && styles.labelError]}>
-        {label}
-      </Text>
+      <View style={{flexDirection:"row"}}>
+        <Text style={[styles.label, hasError && styles.labelError]}>
+          {label}
+        </Text>
 
+        {required ? (
+            <Text style={styles.required}>*</Text>
+        ) : null}
+      </View>
       <View
         style={[
           styles.inputContainer,
@@ -95,7 +102,7 @@ export function FormInput({
         ]}
       >
         {prefix ? (
-          <Text style={styles.prefix}>
+          <Text style={styles.prefix}> 
             {prefix}
           </Text>
         ) : null}
@@ -255,6 +262,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts?.robotoMedium,
     color: Colors.corTextLight,
     marginRight: l(6),
+  },
+  required:{
+    fontSize: td(14),
+    fontFamily: fonts?.robotoMedium,
+    color: Colors.red,
+    marginLeft:l(3)
   },
 
   suffix: {

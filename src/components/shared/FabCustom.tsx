@@ -8,19 +8,21 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 type FabCustomProps = {
   label?: string;
   onPress?: () => void;
+  color?:string;
 };
 
 export const FabCustom = ({
   label,
   onPress,
+  color = Colors.corButton,
 }: FabCustomProps) => {
   const isExtended = !!label;
 
   return (
     <Pressable
       style={[
-        styles.fab,
-        isExtended && styles.extendedFab,
+        styles.fab, {backgroundColor:color},
+        isExtended && styles.extendedFab, 
       ]}
       onPress={onPress}
     >
@@ -42,11 +44,11 @@ export const FabCustom = ({
 const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
-    bottom: a(24),
+    bottom: a(20),
     right: l(20),
-    paddingHorizontal:l(10),
-    paddingVertical:a(10),
-    borderRadius: td(28),
+    paddingHorizontal:td(12),
+    paddingVertical:td(12),
+    borderRadius: td(100),
 
     backgroundColor: Colors.corButton,
 

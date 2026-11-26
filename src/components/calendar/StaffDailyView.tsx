@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl, Image, TouchableOpacity } from 'react-native';
 import Animated, {
     scrollTo,
     useAnimatedReaction,
@@ -17,7 +17,10 @@ import { Colors} from '@/colors/color';
 import { MINUTE_HEIGHT } from '@/utils/calendarMetrics';
 import { AXIS_WIDTH, COLUMN_WIDTH, HEADER_HEIGHT } from '@/components/calendar/styles/constants/calendarLayout';
 import { CalendarColors } from './styles/constants/calendarColors';
-import { getThemeForAppointment } from '@/utils/appointmentUtils';
+import { formatClientDisplayName, getThemeForAppointment } from '@/utils/appointmentUtils';
+import { useRouter } from 'expo-router';
+import { useAppointmentDetailStore } from '@/store/useAppointmentDetailStore';
+import { Ionicons } from '@expo/vector-icons';
 
 const WINDOW_WIDTH = Dimensions.get('window').width;
 
@@ -71,7 +74,7 @@ export const StaffDailyView = ({
     isRefetching = false,
     onRefresh
 }: StaffDailyViewProps) => {
-    
+    const router = useRouter();
     const headerRef = useAnimatedRef<Animated.ScrollView>();
     const gridRef = useAnimatedRef<Animated.ScrollView>();
 
@@ -81,6 +84,15 @@ export const StaffDailyView = ({
     const dynamicColumnWidth = employees.length === 1 
         ? WINDOW_WIDTH - AXIS_WIDTH 
         : COLUMN_WIDTH;
+
+
+    const visibleAppointments = useMemo(() => {
+    return appointments.filter(
+        (appt) =>
+        appt.status !== 'CANCELLED_BY_CLIENT' &&
+        appt.status !== 'CANCELLED_BY_COMPANY'
+    );
+    }, [appointments]);    
 
     const onHeaderScroll = useAnimatedScrollHandler({
         onScroll: (e) => {
@@ -100,6 +112,11 @@ export const StaffDailyView = ({
         onBeginDrag: () => { activeScroller.value = 2; }
     });
 
+    const handleOpenAppointmentDetail = (appt: any) => {
+        useAppointmentDetailStore.getState().setSelectedAppointment(appt);
+        router.push('/(shared)/agendamento-detalhe' as any);
+      };
+
     useAnimatedReaction(
         () => scrollX.value,
         (x) => {
@@ -111,7 +128,10 @@ export const StaffDailyView = ({
         }
     );
 
-    const { startHour, endHour } = useMemo(() => getDailyWorkBounds(operatingHours, date), [operatingHours, date]);
+    const { startHour, endHour } = useMemo(
+        () => getDailyWorkBounds(operatingHours, date, visibleAppointments),
+        [operatingHours, date, visibleAppointments]
+    );
 
     const GRID_HEIGHT = useMemo(() => {
         const totalMinutes = (endHour - startHour) * 60;
@@ -180,7 +200,7 @@ export const StaffDailyView = ({
                 <View style={[styles.bodyRow, { height: GRID_HEIGHT }]}>
                     
                     <View style={styles.timeAxisContainer}>
-                        <TimeAxis date={date} operatingHours={operatingHours} />
+                        <TimeAxis date={date} operatingHours={operatingHours} startHour={startHour} endHour={endHour} />
                     </View>
 
                     <Animated.ScrollView 
@@ -195,7 +215,7 @@ export const StaffDailyView = ({
                     >
                         <View style={[{ flexDirection: 'row' }]}>
                             {employees.map((emp, index) => {
-                                const empAppointments = processEmployeeAppointments(appointments, emp.id, date, startHour);
+                                const empAppointments = processEmployeeAppointments(visibleAppointments, emp.id, date, startHour);
                                 return (
                                     <View
                                         key={emp.id}
@@ -208,56 +228,103 @@ export const StaffDailyView = ({
                                             },
                                         ]}
                                     >
-                                        <TimeGrid date={date} operatingHours={operatingHours} employee={emp} />
+                                        <TimeGrid date={date} operatingHours={operatingHours} employee={emp} startHour={startHour} endHour={endHour} />
                                        
-                                        {empAppointments.map(appt => {
+                                        {empAppointments.map((appt) => {
                                             const { theme } = getThemeForAppointment(appt);
-                                            const clientName = appt.clientName || (appt.clientId && appt.clientName) || 'Cliente';
-                                            const serviceName = appt.serviceName || (appt.serviceId && appt.serviceName) || 'Serviço';
+                                            const clientName = formatClientDisplayName(appt.clientName);
+                                            const serviceName = appt.serviceName || 'Serviço';
                                             const timeLabel = `${formatApptTime(appt.startTime)} - ${formatApptTime(appt.endTime)}`;
-                                            
+
                                             const isUltraShort = appt.layout.height <= a(45);
+                                            const isCompleted = appt.status === 'COMPLETED';
+                                            const isNoShow = appt.status === 'NO_SHOW';
+                                            const isPast = new Date(appt.endTime).getTime() < Date.now();
+                                            const cardOpacity = isNoShow ? 0.42 : isPast ? 0.6 : 1;
+
 
                                             return (
-                                                <View 
-                                                    key={appt.appointmentId || appt.companyId || appt.startTime} 
-                                                    style={[
-                                                        styles.appointmentCard, 
-                                                        { 
-                                                            top: appt.layout.top, 
-                                                            height: appt.layout.height, 
-                                                            left: appt.layout.left, 
-                                                            width: appt.layout.width,
-                                                            backgroundColor: theme.bg,
-                                                            borderColor: theme.border,
-                                                            zIndex: appt.layout.zIndex || 10,
-                                                        }
-                                                    ]}
+                                                <TouchableOpacity
+                                                key={appt.appointmentId || appt.startTime}
+                                                activeOpacity={0.75}
+                                                onPress={() => handleOpenAppointmentDetail(appt)}
+                                                style={[
+                                                    styles.appointmentCard,
+                                                    {
+                                                    top: appt.layout.top,
+                                                    height: appt.layout.height,
+                                                    left: appt.layout.left,
+                                                    width: appt.layout.width,
+                                                    backgroundColor: theme.bg,
+                                                    borderColor: theme.border,
+                                                    zIndex: appt.layout.zIndex || 10,
+                                                    opacity: cardOpacity,
+                                                    },
+                                                ]}
                                                 >
-                                                    <View style={[styles.statusIndicator, { backgroundColor: theme.text }]} />
-                                                    
-                                                    {isUltraShort ? (
-                                                        <View style={styles.cardContentShort}>
-                                                            <Text style={[styles.timeText, { color: theme.text }]} numberOfLines={1}>
-                                                                {timeLabel} <Text style={styles.dotSeparator}>•</Text> {serviceName}
-                                                            </Text>
-                                                        </View>
-                                                    ) : (
-                                                        <View style={styles.cardContent}>
-                                                            <Text style={[styles.timeText, { color: theme.text }]} numberOfLines={1}>
-                                                                {timeLabel}
-                                                            </Text>
-                                                            <Text style={[styles.serviceName, { color: theme.text }]} numberOfLines={1}>
-                                                                {serviceName}
-                                                            </Text>
-                                                            <Text style={[styles.clientName, { color: theme.text, marginTop: a(2) }]} numberOfLines={1}>
-                                                                {clientName}
-                                                            </Text>
-                                                        </View>
-                                                    )}
-                                                </View>
+                                                <View style={[styles.statusIndicator, { backgroundColor: theme.text }]} />
+
+                                                {isUltraShort ? (
+                                                    <View style={styles.cardContentShort}>
+                                                    <Text
+                                                        style={[
+                                                        styles.timeText,
+                                                        { color: theme.text },
+                                                        isNoShow && { textDecorationLine: 'line-through' },
+                                                        ]}
+                                                        numberOfLines={1}
+                                                    >
+                                                        {timeLabel} <Text style={styles.dotSeparator}>•</Text> {serviceName}
+                                                    </Text>
+                                                    </View>
+                                                ) : (
+                                                    <View style={styles.cardContent}>
+                                                    <View style={styles.cardTopLine}>
+                                                        <Text
+                                                        style={[
+                                                            styles.timeText,
+                                                            { color: theme.text, flex: 1 },
+                                                            isNoShow && { textDecorationLine: 'line-through' },
+                                                        ]}
+                                                        numberOfLines={1}
+                                                        >
+                                                        {timeLabel}
+                                                        </Text>
+
+                                                        {isCompleted && (
+                                                        <Ionicons name="checkmark-circle" size={td(13)} color="#16A34A" />
+                                                        )}
+                                                    </View>
+
+                                                    <Text
+                                                        style={[
+                                                        styles.serviceName,
+                                                        { color: theme.text },
+                                                        isNoShow && { textDecorationLine: 'line-through' },
+                                                        ]}
+                                                        numberOfLines={1}
+                                                    >
+                                                        {serviceName}
+                                                    </Text>
+
+                                                    <Text
+                                                        style={[styles.clientName, { color: theme.text, marginTop: a(2) }]}
+                                                        numberOfLines={1}
+                                                    >
+                                                        {clientName}
+                                                    </Text>
+                                                    </View>
+                                                )}
+
+                                                {/* Selo de Pago para cards muito curtos */}
+                                                {isUltraShort && isCompleted && (
+                                                    <View style={styles.paidIconShort}>
+                                                    <Ionicons name="checkmark-circle" size={td(13)} color="#16A34A" />
+                                                    </View>
+                                                )}
+                                                </TouchableOpacity>
                                             );
-                                        })}
+                                            })}
                                     </View>
                                 );
                             })}
@@ -346,26 +413,34 @@ const styles = StyleSheet.create({
       padding: td(4),
       flexDirection: 'row',
       overflow: 'hidden',
-    },
-  
+    }, 
     statusIndicator: {
       width: td(4),
       height: '100%',
       borderRadius: td(2),
       marginRight: l(4),
     },
-  
     cardContent: {
       flex: 1,
       justifyContent: 'flex-start',
       paddingLeft: l(2),
     },
-  
     cardContentShort: {
       flex: 1,
       justifyContent: 'center',
       paddingLeft: l(2),
     },
+    cardTopLine: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: l(4),
+      },
+      paidIconShort: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingLeft: l(4),
+      },
   
     timeText: {
       fontSize: td(10),

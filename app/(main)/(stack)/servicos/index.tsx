@@ -1,11 +1,25 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { 
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, 
-  Platform, KeyboardAvoidingView, LayoutAnimation, UIManager, TextInput, Modal, Alert, RefreshControl
+import React, { useState, useMemo, useCallback, useEffect, memo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
+  TextInput,
+  Modal,
+  Alert,
+  RefreshControl,
+  ListRenderItemInfo,
 } from 'react-native';
-import DraggableFlatList, { ScaleDecorator, RenderItemParams } from 'react-native-draggable-flatlist';
+import ReorderableList, {
+  ReorderableListReorderEvent,
+  reorderItems,
+  useReorderableDrag,
+} from 'react-native-reorderable-list';
 import { Ionicons } from '@expo/vector-icons';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 
@@ -18,169 +32,373 @@ import { useCompanyServices } from '@/hooks/useCompanyServices';
 import { useCompanyCategories } from '@/hooks/useCompanyCategories';
 import { useServiceMutations } from '@/hooks/useServiceMutations';
 import { useCategoryMutations } from '@/hooks/useCategoryMutations';
+import { useManualAppointmentStore } from '@/store/useManualAppointmentStore';
 
 import { FabCustom } from '@/components/shared/FabCustom';
 import { ServiceResponseDTO, ServiceCategoryResponseDTO } from '@/types/company';
 import { SkeletonList, ServiceSkeleton } from '@/components/shared/SkeletonList';
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
-
 const EMPTY_SERVICES: ServiceResponseDTO[] = [];
 const EMPTY_CATEGORIES: ServiceCategoryResponseDTO[] = [];
 
-type ListItem = 
+type ListItem =
   | { type: 'CATEGORY'; id: string; name: string; displayOrder: number }
-  | { type: 'SERVICE'; id: string; name: string; price: number; duration: number; categoryId: string | null; displayOrder: number };
+  | {
+      type: 'SERVICE';
+      id: string;
+      name: string;
+      price: number;
+      duration: number;
+      categoryId: string | null;
+      displayOrder: number;
+    };
+
+const formatCurrency = (value: number) =>
+  value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const formatDuration = (min: number) =>
+  min < 60
+    ? `${min} min`
+    : `${Math.floor(min / 60)}h ${min % 60 > 0 ? (min % 60) + 'm' : ''}`;
+
+const keyExtractor = (item: ListItem) => `${item.type}_${item.id}`;
+
+// ============================================================================
+// COMPONENTES DE LINHA MEMOIZADOS
+// ============================================================================
+
+interface CategoryRowProps {
+  item: Extract<ListItem, { type: 'CATEGORY' }>;
+  isCategoryMode: boolean;
+  isSelectMode: boolean;
+  onPress: (id: string, name: string) => void;
+}
+
+const CategoryItemRow = memo(
+  ({ item, isCategoryMode, isSelectMode, onPress }: CategoryRowProps) => {
+    const drag = useReorderableDrag();
+    const isNoCategory = item.id === 'NO_CATEGORY';
+
+    return (
+      <TouchableOpacity
+        activeOpacity={0.7}
+        delayLongPress={150}
+        onLongPress={!isSelectMode && isCategoryMode && !isNoCategory ? drag : undefined}
+        onPress={() => {
+          if (!isSelectMode && !isNoCategory && !isCategoryMode) {
+            onPress(item.id, item.name);
+          }
+        }}
+        disabled={isNoCategory || isSelectMode}
+        style={styles.categoryHeader}
+      >
+        <View style={styles.rowCenter}>
+          {!isSelectMode && isCategoryMode && !isNoCategory && (
+            <Ionicons name="reorder-three-outline" size={td(24)} color={Colors.gray} />
+          )}
+          <Text
+            style={[
+              styles.categoryTitle,
+              (isNoCategory || !isCategoryMode || isSelectMode) && { marginLeft: 0 },
+            ]}
+          >
+            {item.name}
+          </Text>
+        </View>
+        {!isSelectMode && !isCategoryMode && !isNoCategory && (
+          <Ionicons name="chevron-forward" size={td(20)} color={Colors.gray} />
+        )}
+      </TouchableOpacity>
+    );
+  }
+);
+
+interface ServiceRowProps {
+  item: Extract<ListItem, { type: 'SERVICE' }>;
+  isSelectMode: boolean;
+  isSelected: boolean;
+  onPress: (item: Extract<ListItem, { type: 'SERVICE' }>) => void;
+}
+
+const ServiceItemRow = memo(
+  ({ item, isSelectMode, isSelected, onPress }: ServiceRowProps) => {
+    const drag = useReorderableDrag();
+
+    return (
+      <TouchableOpacity
+        activeOpacity={0.9}
+        delayLongPress={150}
+        onLongPress={!isSelectMode ? drag : undefined}
+        onPress={() => onPress(item)}
+        style={styles.serviceCard}
+      >
+        {!isSelectMode && (
+          <View style={styles.dragHandle}>
+            <Ionicons name="reorder-three-outline" size={td(26)} color={Colors.gray} />
+          </View>
+        )}
+        <View style={styles.dragHandleBottom}>
+          <View style={styles.rowMain}>
+            <View style={styles.verticalBar} />
+            <View style={styles.serviceInfo}>
+              <Text style={styles.serviceName}>{item.name}</Text>
+              <Text style={styles.serviceDuration}>{formatDuration(item.duration)}</Text>
+            </View>
+          </View>
+          <View style={styles.priceWrapper}>
+            <Text style={styles.servicePrice}>{formatCurrency(item.price)}</Text>
+            <Ionicons
+              name={isSelected ? 'checkmark-circle' : 'chevron-forward'}
+              size={td(isSelected ? 20 : 16)}
+              color={isSelected ? Colors.corButton : Colors.gray}
+            />
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  }
+);
+
+// ============================================================================
+// TELA PRINCIPAL
+// ============================================================================
 
 export default function ServicosScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const isSelectMode = mode === 'select';
+
+  const setService = useManualAppointmentStore((state) => state.setService);
+  const selectedServiceId = useManualAppointmentStore((state) => state.service?.id);
+
   const [searchText, setSearchText] = useState('');
   const [isCategoryMode, setIsCategoryMode] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  
+
   const [isCategoryModalVisible, setCategoryModalVisible] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [editingCategory, setEditingCategory] = useState<{ id: string; name: string } | null>(null);
-  
-  // Extraímos os refetchs das requisições
-  const { data: services = EMPTY_SERVICES, isLoading: isLoadingSvc, refetch: refetchSvc } = useCompanyServices();
-  const { data: categories = EMPTY_CATEGORIES, isLoading: isLoadingCat, refetch: refetchCat } = useCompanyCategories();
-  
+
+  const {
+    data: services = EMPTY_SERVICES,
+    isLoading: isLoadingSvc,
+    refetch: refetchSvc,
+  } = useCompanyServices();
+  const {
+    data: categories = EMPTY_CATEGORIES,
+    isLoading: isLoadingCat,
+    refetch: refetchCat,
+  } = useCompanyCategories();
+
   const { reorderServices } = useServiceMutations();
-  const { createCategory, updateCategory, deleteCategory, reorderCategories } = useCategoryMutations();
+  const { createCategory, updateCategory, deleteCategory, reorderCategories } =
+    useCategoryMutations();
 
-  const isMutating = reorderServices.isPending || reorderCategories.isPending;
-
-  const [localServices, setLocalServices] = useState<ServiceResponseDTO[]>([]);
-  const [localCategories, setLocalCategories] = useState<ServiceCategoryResponseDTO[]>([]);
-  const [localData, setLocalData] = useState<ListItem[]>([]);
+  const [optimisticServices, setOptimisticServices] = useState<ServiceResponseDTO[] | null>(null);
+  const [optimisticCategories, setOptimisticCategories] = useState<
+    ServiceCategoryResponseDTO[] | null
+  >(null);
 
   useEffect(() => {
-    if (!isMutating) {
-      setLocalServices(services);
-      setLocalCategories(categories);
+    if (!reorderServices.isPending) {
+      setOptimisticServices(null);
     }
-  }, [services, categories, isMutating]);
+  }, [services, reorderServices.isPending]);
 
   useEffect(() => {
-    if (isLoadingSvc || isLoadingCat) return;
+    if (!reorderCategories.isPending) {
+      setOptimisticCategories(null);
+    }
+  }, [categories, reorderCategories.isPending]);
 
-    let flatList: ListItem[] = [];
+  const activeServices = optimisticServices ?? services;
+  const activeCategories = optimisticCategories ?? categories;
 
-    flatList.push({ type: 'CATEGORY', id: 'NO_CATEGORY', name: 'Sem categoria', displayOrder: -1 });
-    
-    if (!isCategoryMode) {
-      const noCatServices = localServices.filter(s => !s.categoryId).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-      noCatServices.forEach(s => {
-        flatList.push({ type: 'SERVICE', id: s.id, name: s.name, price: s.price, duration: s.durationInMinutes, categoryId: null, displayOrder: s.displayOrder || 0 });
+  const structuredData = useMemo(() => {
+    if (isLoadingSvc || isLoadingCat) return [];
+
+    const flatList: ListItem[] = [];
+
+    flatList.push({
+      type: 'CATEGORY',
+      id: 'NO_CATEGORY',
+      name: 'Sem categoria',
+      displayOrder: -1,
+    });
+
+    if (!isCategoryMode || isSelectMode) {
+      const noCatServices = activeServices
+        .filter((s) => !s.categoryId)
+        .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+
+      noCatServices.forEach((s) => {
+        flatList.push({
+          type: 'SERVICE',
+          id: s.id,
+          name: s.name,
+          price: s.price,
+          duration: s.durationInMinutes,
+          categoryId: null,
+          displayOrder: s.displayOrder ?? 0,
+        });
       });
     }
 
-    const sortedCategories = [...localCategories].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-    sortedCategories.forEach(cat => {
-      flatList.push({ type: 'CATEGORY', id: cat.id, name: cat.name, displayOrder: cat.displayOrder || 0 });
-      
-      if (!isCategoryMode) {
-        const catServices = localServices.filter(s => s.categoryId === cat.id).sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
-        catServices.forEach(s => {
-          flatList.push({ type: 'SERVICE', id: s.id, name: s.name, price: s.price, duration: s.durationInMinutes, categoryId: cat.id, displayOrder: s.displayOrder || 0 });
+    const sortedCategories = [...activeCategories].sort(
+      (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+    );
+    sortedCategories.forEach((cat) => {
+      flatList.push({
+        type: 'CATEGORY',
+        id: cat.id,
+        name: cat.name,
+        displayOrder: cat.displayOrder ?? 0,
+      });
+
+      if (!isCategoryMode || isSelectMode) {
+        const catServices = activeServices
+          .filter((s) => s.categoryId === cat.id)
+          .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+
+        catServices.forEach((s) => {
+          flatList.push({
+            type: 'SERVICE',
+            id: s.id,
+            name: s.name,
+            price: s.price,
+            duration: s.durationInMinutes,
+            categoryId: cat.id,
+            displayOrder: s.displayOrder ?? 0,
+          });
         });
       }
     });
 
-    setLocalData(flatList);
-  }, [localServices, localCategories, isLoadingSvc, isLoadingCat, isCategoryMode]);
+    return flatList;
+  }, [activeServices, activeCategories, isLoadingSvc, isLoadingCat, isCategoryMode, isSelectMode]);
 
   const filteredData = useMemo(() => {
-    if (!searchText.trim()) return localData;
+    if (!searchText.trim()) return structuredData;
     const lowerSearch = searchText.toLowerCase().trim();
-    return localData.filter(item => 
-      item.type === 'SERVICE' && item.name.toLowerCase().includes(lowerSearch)
+    return structuredData.filter(
+      (item) => item.type === 'SERVICE' && item.name.toLowerCase().includes(lowerSearch)
     );
-  }, [searchText, localData]);
+  }, [searchText, structuredData]);
 
-  const handleDragEnd = ({ data }: { data: ListItem[] }) => {
-    setLocalData(data);
+  const handleReorder = useCallback(
+    ({ from, to }: ReorderableListReorderEvent) => {
+      if (isSelectMode) return;
 
-    if (isCategoryMode) {
-      const updatedCategories: { id: string; position: number }[] = [];
-      let cOrder = 0;
-      data.forEach(item => {
-        if (item.id !== 'NO_CATEGORY') {
-          updatedCategories.push({ id: item.id, position: cOrder++ });
-        }
-      });
+      const newData = reorderItems(filteredData, from, to);
 
-      if (updatedCategories.length > 0) {
-        reorderCategories.mutate(updatedCategories);
-        Toast.show({ type: 'success', text1: 'Ordem atualizada', text2: 'A nova ordem das categorias foi salva.' });
-      }
+      if (isCategoryMode) {
+        const updatedCategories: { id: string; position: number }[] = [];
+        let cOrder = 0;
 
-      const newLocalCats = localCategories.map(c => {
-        const up = updatedCategories.find(uc => uc.id === c.id);
-        return up ? { ...c, displayOrder: up.position } : c;
-      });
-      setLocalCategories(newLocalCats);
+        newData.forEach((item) => {
+          if (item.type === 'CATEGORY' && item.id !== 'NO_CATEGORY') {
+            updatedCategories.push({ id: item.id, position: cOrder++ });
+          }
+        });
 
-    } else {
-      const updatedServices: { id: string; position: number; categoryId: string | null }[] = [];
-      let currentCategoryId: string | null = null;
-      let sOrder = 0;
-
-      data.forEach((item) => {
-        if (item.type === 'CATEGORY') {
-          currentCategoryId = item.id === 'NO_CATEGORY' ? null : item.id;
-        } else if (item.type === 'SERVICE') {
-          updatedServices.push({ 
-            id: item.id, 
-            position: sOrder++, 
-            categoryId: currentCategoryId 
+        if (updatedCategories.length > 0) {
+          setOptimisticCategories(
+            activeCategories.map((c) => {
+              const up = updatedCategories.find((uc) => uc.id === c.id);
+              return up ? { ...c, displayOrder: up.position } : c;
+            })
+          );
+          reorderCategories.mutate(updatedCategories);
+          Toast.show({
+            type: 'success',
+            text1: 'Ordem atualizada',
+            text2: 'A nova ordem das categorias foi salva.',
           });
         }
-      });
+      } else {
+        const updatedServices: { id: string; position: number; categoryId: string | null }[] = [];
+        let currentCategoryId: string | null = null;
+        let sOrder = 0;
 
-      if (updatedServices.length > 0) {
-        reorderServices.mutate(updatedServices);
-        Toast.show({ type: 'success', text1: 'Ordem atualizada', text2: 'A nova ordem dos serviços foi salva.' });
+        newData.forEach((item) => {
+          if (item.type === 'CATEGORY') {
+            currentCategoryId = item.id === 'NO_CATEGORY' ? null : item.id;
+          } else if (item.type === 'SERVICE') {
+            updatedServices.push({
+              id: item.id,
+              position: sOrder++,
+              categoryId: currentCategoryId,
+            });
+          }
+        });
+
+        if (updatedServices.length > 0) {
+          setOptimisticServices(
+            activeServices.map((s) => {
+              const up = updatedServices.find((us) => us.id === s.id);
+              return up ? { ...s, displayOrder: up.position, categoryId: up.categoryId } : s;
+            })
+          );
+          reorderServices.mutate(updatedServices);
+          Toast.show({
+            type: 'success',
+            text1: 'Ordem atualizada',
+            text2: 'A nova ordem dos serviços foi salva.',
+          });
+        }
+      }
+    },
+    [
+      isSelectMode,
+      filteredData,
+      isCategoryMode,
+      activeCategories,
+      activeServices,
+      reorderCategories,
+      reorderServices,
+    ]
+  );
+
+  const toggleCategoryMode = useCallback(() => {
+    setIsCategoryMode((prev) => !prev);
+  }, []);
+
+  const handleServicePress = useCallback(
+    (item: Extract<ListItem, { type: 'SERVICE' }>) => {
+      if (isSelectMode) {
+        setService({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          durationInMinutes: item.duration,
+        });
+        router.back();
+        return;
       }
 
-      const newLocalSvcs = localServices.map(s => {
-        const up = updatedServices.find(us => us.id === s.id);
-        return up ? { ...s, displayOrder: up.position, categoryId: up.categoryId } : s;
-      });
-      setLocalServices(newLocalSvcs);
-    }
-  };
+      router.push({
+        pathname: '/(main)/(stack)/servicos/novo-servico',
+        params: { id: item.id },
+      } as any);
+    },
+    [isSelectMode, setService, router]
+  );
 
-  const toggleCategoryMode = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setIsCategoryMode(prev => !prev);
-  };
-
-  const handleEditService = useCallback((id: string) => {
-    router.push({ pathname: '/(main)/(stack)/servicos/novo-servico', params: { id } } as any);
-  }, [router]);
-
-  const handleCategoryPress = (id: string, name: string) => {
-    Alert.alert(
-      'Opções da Categoria',
-      `O que deseja fazer com "${name}"?`,
-      [
+  const handleCategoryPress = useCallback(
+    (id: string, name: string) => {
+      Alert.alert('Opções da Categoria', `O que deseja fazer com "${name}"?`, [
         { text: 'Cancelar', style: 'cancel' },
-        { 
-          text: 'Editar Nome', 
+        {
+          text: 'Editar Nome',
           onPress: () => {
             setEditingCategory({ id, name });
             setNewCategoryName(name);
             setCategoryModalVisible(true);
-          } 
+          },
         },
-        { 
-          text: 'Excluir', 
+        {
+          text: 'Excluir',
           style: 'destructive',
           onPress: () => {
             Alert.alert(
@@ -198,23 +416,23 @@ export default function ServicosScreen() {
                     } catch (error) {
                       Toast.show({ type: 'error', text1: 'Erro ao excluir' });
                     }
-                  }
-                }
+                  },
+                },
               ]
-            )
-          } 
-        }
-      ]
-    );
-  };
+            );
+          },
+        },
+      ]);
+    },
+    [deleteCategory]
+  );
 
-  const openNewCategoryModal = () => {
+  const openNewCategoryModal = useCallback(() => {
     setEditingCategory(null);
     setNewCategoryName('');
     setCategoryModalVisible(true);
-  };
+  }, []);
 
-  // Dispatch de requests em paralelo para o pull-to-refresh
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -224,124 +442,92 @@ export default function ServicosScreen() {
     }
   }, [refetchSvc, refetchCat]);
 
-  const formatCurrency = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const formatDuration = (min: number) => min < 60 ? `${min} min` : `${Math.floor(min/60)}h ${min%60 > 0 ? min%60+'m' : ''}`;
+  const renderItem = useCallback(
+    ({ item }: ListRenderItemInfo<ListItem>) => {
+      if (item.type === 'CATEGORY') {
+        return (
+          <CategoryItemRow
+            item={item}
+            isCategoryMode={isCategoryMode}
+            isSelectMode={isSelectMode}
+            onPress={handleCategoryPress}
+          />
+        );
+      }
 
-  const renderItem = ({ item, drag, isActive }: RenderItemParams<ListItem>) => {
-    if (item.type === 'CATEGORY') {
-      const isNoCategory = item.id === 'NO_CATEGORY';
       return (
-        <ScaleDecorator>
-          <TouchableOpacity 
-            activeOpacity={0.7}
-            delayLongPress={150}
-            onLongPress={isCategoryMode && !isNoCategory ? drag : undefined}
-            onPress={() => {
-              if (!isNoCategory && !isCategoryMode) handleCategoryPress(item.id, item.name);
-            }}
-            disabled={isNoCategory}
-            style={[styles.categoryHeader, isActive && styles.activeItem]}
-          >
-            <View style={{flexDirection:"row", alignItems:"center"}}>
-              {isCategoryMode && !isNoCategory && <Ionicons name="reorder-three-outline" size={td(24)} color={Colors.gray} />}
-              <Text style={[styles.categoryTitle, (isNoCategory || !isCategoryMode) && { marginLeft: 0 }]}>
-                {item.name}
-              </Text>
-            </View>
-            {!isCategoryMode && !isNoCategory && (
-              <Ionicons name="chevron-forward" size={td(20)} color={Colors.gray} />
-            )}
-          </TouchableOpacity>
-        </ScaleDecorator>
+        <ServiceItemRow
+          item={item}
+          isSelectMode={isSelectMode}
+          isSelected={isSelectMode && selectedServiceId === item.id}
+          onPress={handleServicePress}
+        />
       );
-    }
-
-    return (
-      <ScaleDecorator>
-        <TouchableOpacity 
-          activeOpacity={0.9}
-          delayLongPress={150}
-          onLongPress={drag}
-          onPress={() => handleEditService(item.id)}
-          style={[styles.serviceCard, isActive && styles.activeItem]}
-        >
-          <View style={styles.dragHandle}>
-            <Ionicons name="reorder-three-outline" size={td(26)} color={Colors.gray} />
-          </View>
-          <View style={styles.dragHandleBottom}>
-            <View style={{flexDirection:"row"}}>
-              <View style={styles.verticalBar} />
-              <View style={styles.serviceInfo}>
-                <Text style={styles.serviceName}>{item.name}</Text>
-                <Text style={styles.serviceDuration}>{formatDuration(item.duration)}</Text>
-              </View>
-            </View>
-            <View style={styles.priceWrapper}>
-              <Text style={styles.servicePrice}>{formatCurrency(item.price)}</Text>
-              <Ionicons name="chevron-forward" size={td(16)} color={Colors.gray} />
-            </View>
-          </View>
-        </TouchableOpacity>
-      </ScaleDecorator>
-    );
-  };
+    },
+    [isCategoryMode, isSelectMode, selectedServiceId, handleCategoryPress, handleServicePress]
+  );
 
   const isModalSaving = createCategory?.isPending || updateCategory?.isPending;
 
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
-      
+
       <SearchHeaderScreens
-        title="Serviços"
-        placeHolder='Pesquisar serviços'
+        title={isSelectMode ? 'Selecionar Serviço' : 'Serviços'}
+        placeHolder="Pesquisar serviços"
         onBack={() => router.back()}
         searchValue={searchText}
         onSearchChange={setSearchText}
       />
-      <View style={styles.createCategoryRow}>
-        <TouchableOpacity style={styles.btnNewCategory} onPress={openNewCategoryModal}>
-          <Ionicons name="add" size={td(20)} color={Colors.corText} />
-          <Text style={styles.txtNewCategory}>Nova categoria</Text>
-        </TouchableOpacity>
 
-        <TouchableOpacity 
-          style={styles.btnToggleMode} 
-          onPress={toggleCategoryMode}
-        >
-          <Ionicons
-            name={isCategoryMode ? "checkmark-done" : "options-outline"}
-            size={td(18)}
-            color={isCategoryMode ? Colors.corButton : Colors.corTextLight}
-          />
-          <Text style={[styles.txtToggleMode, isCategoryMode && { color: Colors.corButton, fontFamily: fonts?.robotoBold }]}>
-            {isCategoryMode ? "Concluir Organização" : "Organizar Categorias"}
-          </Text>
-        </TouchableOpacity>
-      </View>
+      {!isSelectMode && (
+        <View style={styles.createCategoryRow}>
+          <TouchableOpacity style={styles.btnNewCategory} onPress={openNewCategoryModal}>
+            <Ionicons name="add" size={td(20)} color={Colors.corText} />
+            <Text style={styles.txtNewCategory}>Nova categoria</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.btnToggleMode} onPress={toggleCategoryMode}>
+            <Ionicons
+              name={isCategoryMode ? 'checkmark-done' : 'options-outline'}
+              size={td(18)}
+              color={isCategoryMode ? Colors.corButton : Colors.corTextLight}
+            />
+            <Text
+              style={[
+                styles.txtToggleMode,
+                isCategoryMode && { color: Colors.corButton, fontFamily: fonts?.robotoBold },
+              ]}
+            >
+              {isCategoryMode ? 'Concluir Organização' : 'Organizar Categorias'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={{ flex: 1 }}>
-        {(isLoadingSvc || isLoadingCat) ? ( 
-          <SkeletonList 
-            count={6} 
-            ItemComponent={ServiceSkeleton} 
+        {isLoadingSvc || isLoadingCat ? (
+          <SkeletonList
+            count={6}
+            ItemComponent={ServiceSkeleton}
             contentContainerStyle={{ paddingTop: a(10) }}
-            separatorStyle={{ display: 'none' }} 
+            separatorStyle={{ display: 'none' }}
           />
         ) : (
-          <DraggableFlatList
+          <ReorderableList
             data={filteredData}
-            keyExtractor={(item) => item.type + '_' + item.id}
+            keyExtractor={keyExtractor}
             renderItem={renderItem}
-            onDragEnd={handleDragEnd}
-            contentContainerStyle={{ paddingBottom: insets.bottom + a(50) }}
+            onReorder={handleReorder}
+            dragEnabled={!isSelectMode && searchText.trim().length === 0}
+            contentContainerStyle={{ paddingBottom: insets.bottom + a(90) }}
             showsVerticalScrollIndicator={false}
-            activationDistance={searchText.length > 0 ? 9999 : 0}
             refreshControl={
-              <RefreshControl 
-                refreshing={refreshing} 
+              <RefreshControl
+                refreshing={refreshing}
                 onRefresh={onRefresh}
-                colors={[Colors.corButton || '#FF7A00']} 
+                colors={[Colors.corButton || '#FF7A00']}
                 tintColor={Colors.corButton || '#FF7A00'}
               />
             }
@@ -350,16 +536,27 @@ export default function ServicosScreen() {
       </View>
 
       {!isCategoryMode && (
-        <FabCustom onPress={() => router.push('/(main)/(stack)/servicos/novo-servico' as any)} label='Novo serviço'  />
+        <FabCustom
+          onPress={() => router.push('/(main)/(stack)/servicos/novo-servico' as any)}
+          label="Novo serviço"
+        />
       )}
 
-      <Modal visible={isCategoryModalVisible} transparent animationType="fade" onRequestClose={() => setCategoryModalVisible(false)}>
-        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Modal
+        visible={isCategoryModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCategoryModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>
               {editingCategory ? 'Editar Categoria' : 'Nova Categoria'}
             </Text>
-            
+
             <TextInput
               style={styles.modalInput}
               placeholder="Ex: Barba, Rosto..."
@@ -369,10 +566,10 @@ export default function ServicosScreen() {
               autoFocus
               editable={!isModalSaving}
             />
-            
+
             <View style={styles.modalActions}>
-              <TouchableOpacity 
-                style={styles.modalBtnCancel} 
+              <TouchableOpacity
+                style={styles.modalBtnCancel}
                 onPress={() => {
                   setNewCategoryName('');
                   setEditingCategory(null);
@@ -382,29 +579,32 @@ export default function ServicosScreen() {
               >
                 <Text style={styles.modalBtnCancelText}>Cancelar</Text>
               </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={styles.modalBtnSave} 
+
+              <TouchableOpacity
+                style={styles.modalBtnSave}
                 onPress={async () => {
                   const categoryName = newCategoryName.trim();
                   if (!categoryName) return;
-                  
+
                   try {
                     if (editingCategory) {
-                      await updateCategory.mutateAsync({ id: editingCategory.id, data: { name: categoryName } });
+                      await updateCategory.mutateAsync({
+                        id: editingCategory.id,
+                        data: { name: categoryName },
+                      });
                       Toast.show({ type: 'success', text1: 'Categoria atualizada' });
                     } else {
                       await createCategory.mutateAsync({ name: categoryName });
                       Toast.show({ type: 'success', text1: 'Categoria criada' });
                     }
-                    
+
                     setNewCategoryName('');
                     setEditingCategory(null);
                     setCategoryModalVisible(false);
                   } catch (error) {
                     Toast.show({ type: 'error', text1: 'Erro ao salvar' });
                   }
-                }} 
+                }}
                 disabled={isModalSaving}
               >
                 {isModalSaving ? (
@@ -422,9 +622,16 @@ export default function ServicosScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#FFFFFF' 
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  rowCenter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rowMain: {
+    flexDirection: 'row',
   },
   createCategoryRow: {
     flexDirection: 'row',
@@ -444,29 +651,29 @@ const styles = StyleSheet.create({
     fontFamily: fonts?.robotoMedium,
     color: Colors.corText,
   },
-  btnToggleMode: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    gap: l(4), 
-    backgroundColor: Colors.corContainer, 
-    paddingHorizontal: l(12), 
-    paddingVertical: a(8), 
-    borderRadius: td(20) 
+  btnToggleMode: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: l(4),
+    backgroundColor: Colors.corContainer,
+    paddingHorizontal: l(12),
+    paddingVertical: a(8),
+    borderRadius: td(20),
   },
-  txtToggleMode: { 
-    fontSize: td(12), 
-    fontFamily: fonts?.robotoMedium, 
-    color: Colors.corTextLight 
+  txtToggleMode: {
+    fontSize: td(12),
+    fontFamily: fonts?.robotoMedium,
+    color: Colors.corTextLight,
   },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: "space-between",
+    justifyContent: 'space-between',
     paddingVertical: a(10),
     paddingHorizontal: l(10),
     backgroundColor: Colors.white,
     borderBottomWidth: 1,
-    borderColor: Colors.border
+    borderColor: Colors.borderHairLine,
   },
   categoryTitle: {
     fontSize: td(14),
@@ -479,7 +686,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: l(10),
-    marginRight: l(5)
+    marginRight: l(5),
+    backgroundColor: '#FFFFFF',
   },
   dragHandle: {
     width: l(30),
@@ -487,18 +695,18 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   dragHandleBottom: {
-    flexDirection: 'row',  
-    alignItems: 'center', 
-    justifyContent: "space-between", 
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     flex: 1,
-    borderBottomWidth: 1, 
-    borderColor: Colors.border, 
-    paddingVertical: a(10)
+    borderBottomWidth: 1,
+    borderColor: Colors.border,
+    paddingVertical: a(10),
   },
   verticalBar: {
     width: l(2),
     height: a(32),
-    backgroundColor: Colors.corButton, 
+    backgroundColor: Colors.corButton,
     borderRadius: td(2),
     marginRight: l(12),
   },
@@ -524,53 +732,59 @@ const styles = StyleSheet.create({
     fontFamily: fonts?.robotoMedium,
     color: Colors.corTextStrong,
   },
-  activeItem: {
-    backgroundColor: Colors.white,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 }
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    padding: l(20),
   },
-  modalOverlay: { 
-    flex: 1, 
-    backgroundColor: 'rgba(0,0,0,0.4)', 
-    justifyContent: 'center', 
-    padding: l(20) 
+  modalContent: {
+    backgroundColor: '#FFF',
+    borderRadius: td(16),
+    padding: l(20),
   },
-  modalContent: { 
-    backgroundColor: '#FFF', 
-    borderRadius: td(16), 
-    padding: l(20) 
+  modalTitle: {
+    fontSize: td(16),
+    fontFamily: fonts?.robotoBold,
+    color: '#1E293B',
+    marginBottom: a(16),
+    textAlign: 'center',
   },
-  modalTitle: { 
-    fontSize: td(16), 
-    fontFamily: fonts?.robotoBold, 
-    color: '#1E293B', 
-    marginBottom: a(16), 
-    textAlign: 'center' 
+  modalInput: {
+    height: a(46),
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: td(10),
+    paddingHorizontal: l(12),
+    marginBottom: a(20),
   },
-  modalInput: { 
-    height: a(46), 
-    borderWidth: 1, 
-    borderColor: '#E2E8F0', 
-    borderRadius: td(10), 
-    paddingHorizontal: l(12), 
-    marginBottom: a(20) 
+  modalActions: {
+    flexDirection: 'row',
+    gap: l(10),
+    justifyContent: 'center',
   },
-  modalActions: { 
-    flexDirection: 'row', gap: l(10), justifyContent: 'center',
+  modalBtnCancel: {
+    height: a(40),
+    width: '50%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    borderRadius: td(10),
   },
-  modalBtnCancel: { 
-    height: a(40), width:"50%", justifyContent: 'center', alignItems: 'center', backgroundColor: '#F1F5F9', borderRadius: td(10) 
+  modalBtnCancelText: {
+    color: '#64748B',
+    fontFamily: fonts?.robotoMedium,
   },
-  modalBtnCancelText: { 
-    color: '#64748B', fontFamily: fonts?.robotoMedium 
+  modalBtnSave: {
+    height: a(40),
+    width: '50%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: Colors.corButton,
+    borderRadius: td(10),
   },
-  modalBtnSave: { 
-    height: a(40), width:"50%", justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.corButton, borderRadius: td(10) 
-  },
-  modalBtnSaveText: { 
-    color: '#FFF', fontFamily: fonts?.robotoMedium 
+  modalBtnSaveText: {
+    color: '#FFF',
+    fontFamily: fonts?.robotoMedium,
   },
 });

@@ -8,13 +8,14 @@ import { CalendarColors } from './styles/constants/calendarColors';
 interface TimeGridProps {
     date: Date;
     operatingHours: any[];
-    employee: any; // NOVO: O Grid agora sabe de quem é a coluna
+    employee: any;
+    startHour?: number;
+    endHour?: number;
 }
-
-export const TimeGrid = memo(({ date, operatingHours, employee }: TimeGridProps) => {
-    
-    // O Grid usa o tamanho global da loja para alinhar com o TimeAxis
-    const { startHour, endHour } = getDailyWorkBounds(operatingHours, date);
+export const TimeGrid = memo(({ date, operatingHours, employee, startHour: propStart, endHour: propEnd }: TimeGridProps) => {
+    const fallbackBounds = getDailyWorkBounds(operatingHours, date);
+    const startHour = propStart ?? fallbackBounds.startHour;
+    const endHour = propEnd ?? fallbackBounds.endHour;
     const slots = generateTimeSlots(15, startHour, endHour);
 
     return (

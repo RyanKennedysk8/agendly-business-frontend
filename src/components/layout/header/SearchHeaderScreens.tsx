@@ -30,16 +30,14 @@ export const SearchHeaderScreens = ({
     <View style={[styles.headerWrapper, { paddingTop: insets.top }]}>
       <StatusBar 
         barStyle="light-content" 
-        backgroundColor="transparent" 
-        translucent 
       />
 
       {/* Degradê atualizado para a cor da marca */}
       <LinearGradient
-        colors={["rgba(0,139,139, 1)",  "rgba(0,139,139, 0.5)"]}
+        colors={["rgba(255, 122, 0, 9)",  "rgba(255, 122, 0, 0.7)"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
+        style={StyleSheet.absoluteFill} 
       />
 
       <View style={styles.topRow}>

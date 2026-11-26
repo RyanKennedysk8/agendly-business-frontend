@@ -4,12 +4,12 @@ import {
   Text, 
   StyleSheet, 
   TouchableOpacity, 
-  ScrollView, 
+  ScrollView,  
   Platform, 
   KeyboardAvoidingView, 
   Modal, 
   TextInput, 
-  ActivityIndicator, 
+  ActivityIndicator,  
   Alert 
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
@@ -242,8 +242,10 @@ export default function CheckoutPDVScreen() {
         options={{ 
           headerShown: true,
           headerTitle: 'Checkout',
-          headerType: 'attendanceSub',
-          attendanceParams: {}
+          headerType: 'subProfile',
+          attendanceParams: {
+            subtitle: 'Finalize suas vendas e serviços'
+            }
         } as any} 
       />
 
@@ -531,6 +533,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.white,
+    borderTopRightRadius:td(20),
+    borderTopLeftRadius:td(20),
+    paddingTop:a(10)
   },
   scrollContent: {
     paddingHorizontal: l(16),
@@ -581,6 +586,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: a(14),
+    marginTop:a(5),
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,

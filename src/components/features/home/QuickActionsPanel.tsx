@@ -29,7 +29,7 @@ export const QuickActionsPanel: React.FC<QuickActionsPanelProps> = ({ actions, o
   const ITEM_WIDTH = (width - PADDING_HORIZONTAL - (GAP * Math.floor(ITEMS_TO_SHOW))) / ITEMS_TO_SHOW;
 
   return (
-    <View style={styles.section}>
+    <View style={styles.section}> 
       <ScrollView 
         horizontal
         showsHorizontalScrollIndicator={false}

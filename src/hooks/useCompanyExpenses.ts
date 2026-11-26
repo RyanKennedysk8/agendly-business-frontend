@@ -52,6 +52,7 @@ export const useCreateExpense = () => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['company-expenses', variables.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['financial-summary'] });
     },
   });
 };

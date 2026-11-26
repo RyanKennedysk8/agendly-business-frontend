@@ -8,14 +8,17 @@ import { td } from '@/constants/responsive';
 interface TimeAxisProps {
     date: Date;
     operatingHours: any[];
+    startHour?: number;
+    endHour?: number;
 }
 
 export const HOUR_LABEL_HEIGHT = td(10);
 
-export const TimeAxis = memo(({ date, operatingHours }: TimeAxisProps) => {
-    const { startHour, endHour } = getDailyWorkBounds(operatingHours, date);
+export const TimeAxis = memo(({ date, operatingHours, startHour: propStart, endHour: propEnd }: TimeAxisProps) => {
+    const fallbackBounds = getDailyWorkBounds(operatingHours, date);
+    const startHour = propStart ?? fallbackBounds.startHour;
+    const endHour = propEnd ?? fallbackBounds.endHour;
     const slots = generateTimeSlots(15, startHour, endHour);
-
     return (
         <View style={calendarBaseStyles.timeAxisContainer}>
             {slots.map((time, index) => {

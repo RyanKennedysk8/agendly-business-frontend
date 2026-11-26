@@ -1,3 +1,4 @@
+import { fonts } from '@/assets/fonts/fonts';
 import { Colors } from '@/colors/color';
 import { a, l, td } from '@/constants/responsive';
 import { StyleSheet } from 'react-native';
@@ -5,14 +6,12 @@ import { StyleSheet } from 'react-native';
 export const monthPickerStyles = StyleSheet.create({
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.4)', // Blur/escurecimento suave do fundo
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
         justifyContent: 'center',
         alignItems: 'center',
-        padding: l(20),
     },
     modalContent: {
-        width: '100%',
-        maxWidth: l(320),
+        width: '95%',
         backgroundColor: '#FFFFFF',
         borderRadius: td(16),
         padding: l(20),
@@ -21,6 +20,23 @@ export const monthPickerStyles = StyleSheet.create({
         shadowOpacity: 0.15,
         shadowRadius: 10,
         shadowOffset: { width: 0, height: 5 },
+    },
+    contaienrIsMonth:{
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    buttonIsMonth:{
+        backgroundColor:Colors.corScreen,
+        paddingVertical:a(10),
+        paddingHorizontal:l(50),
+        borderRadius:td(8),
+        justifyContent: 'center',
+        alignItems: 'center',
+    },  
+    txtIsMonth:{
+        fontSize: td(14),
+        fontFamily:fonts.robotoMedium,
+        color: Colors.white,
     },
     yearHeader: {
         flexDirection: 'row',

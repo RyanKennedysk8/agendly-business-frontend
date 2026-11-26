@@ -10,8 +10,13 @@ import { useAgendaNavigation, ViewMode } from '../../hooks/useAgendaNavigation';
 import { useAgendaAppointments } from '@/hooks/useAgendaAppointments';
 import { useMyCompany } from '@/hooks/useMyCompany';
 import { useCompanyEmployees } from '@/hooks/useCompanyEmployees'; 
+import { FabCustom } from '../shared/FabCustom';
+import { Colors } from '@/colors/color';
+import { useManualAppointmentStore } from '@/store/useManualAppointmentStore';
+import { useRouter } from 'expo-router';
 
 const WINDOW_WIDTH = Dimensions.get('window').width;
+
 
 function getVisibleDaysForDate(baseDate: Date, viewMode: ViewMode): Date[] {
     const days: Date[] = [];
@@ -36,7 +41,8 @@ function getVisibleDaysForDate(baseDate: Date, viewMode: ViewMode): Date[] {
 
 export const CalendarPager = () => {
     // Substituímos o PagerView pelo ScrollView nativo
-    const scrollRef = useRef<ScrollView>(null);
+    const router = useRouter();
+    const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
     const [isMonthPickerVisible, setIsMonthPickerVisible] = useState(false);
     
     const [transitionType, setTransitionType] = useState<'DAY' | 'MAJOR'>('DAY');
@@ -162,6 +168,11 @@ export const CalendarPager = () => {
         changeViewMode('DAY', date);
     };
 
+     const handleManualSchedule = () => {
+        useManualAppointmentStore.getState().initForm();
+        router.push('/(shared)/novo-agendamento/' as any);
+      };
+
     const handleOpenMonthPicker = () => setIsMonthPickerVisible(true);
     const handleCloseMonthPicker = () => setIsMonthPickerVisible(false);
 
@@ -228,7 +239,15 @@ export const CalendarPager = () => {
                 onClose={handleCloseMonthPicker}
                 selectedDate={selectedDate}
                 onSelectMonth={handleSelectMonthYear}
+                onResetToCurrentMonth={() => {
+                    const today = new Date();
+                    handleSelectMonthYear(
+                        today.getFullYear(),
+                        today.getMonth()
+                    );
+                }}
             />
+            <FabCustom color={Colors.corScreen} onPress={handleManualSchedule}/>
 
             {transitionType === 'MAJOR' && isLoadingData && (
                 <View style={styles.globalOverlay}>

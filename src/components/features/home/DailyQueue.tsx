@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TouchableOpacity } from 'react-native';
 import { td, a, l } from '@/constants/responsive';
 import { fonts } from '@/assets/fonts/fonts';
 import { Colors } from '@/colors/color';
@@ -18,23 +18,19 @@ export const DailyQueue: React.FC<DailyQueueProps> = ({
   queue,
   onViewAll,
   onItemAction,
-}) => {
+}) => { 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
+      <Pressable style={styles.header} onPress={onViewAll} > 
         <Text style={styles.title}>Fila do Dia</Text>
-
-        <Pressable onPress={onViewAll} style={styles.btnViewAll}>
-          <Text style={styles.link}>Ver todos</Text>
-          <Ionicons name="chevron-forward" size={td(16)} color={Colors.corButton} />
-        </Pressable>
-      </View>
+        <Ionicons name="chevron-forward" size={td(18)} color={Colors.corScreenDisable} />
+      </Pressable>
 
       <View style={[styles.container, queue.length === 0 && styles.containerEmpty]}>
         {queue.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIconBox}>
-              <Ionicons name="cafe-outline" size={td(32)} color={Colors.corTextInfo} />
+              <Ionicons name="cafe-outline" size={td(32)} color={Colors.corText} />
             </View>
             <Text style={styles.emptyTitle}>Tudo tranquilo por aqui!</Text>
             <Text style={styles.emptySubtitle}>
@@ -62,7 +58,7 @@ export const DailyQueue: React.FC<DailyQueueProps> = ({
 
 const styles = StyleSheet.create({
   section: {
-    marginBottom: a(32),
+    marginBottom: a(80),
   },
   header: {
     flexDirection: 'row',
@@ -90,13 +86,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: td(16),
     paddingHorizontal: l(16),
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderWidth: 2,
+    borderColor: Colors.borderHairLine,
   },
   containerEmpty: {
     paddingHorizontal: 0,
     borderStyle: 'dashed', // Estilo tracejado combina muito com estados vazios
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Colors.white,
+   
   },
   emptyState: {
     paddingVertical: a(40),
@@ -108,7 +105,7 @@ const styles = StyleSheet.create({
     width: td(64),
     height: td(64),
     borderRadius: td(32),
-    backgroundColor: '#F1F5F9',
+    backgroundColor: Colors.corContainer,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: a(16),

@@ -10,6 +10,7 @@ interface MonthPickerModalProps {
     onClose: () => void;
     selectedDate: Date;
     onSelectMonth: (year: number, month: number) => void;
+    onResetToCurrentMonth: () => void;
 }
 
 const MONTHS_NAMES = [
@@ -17,9 +18,13 @@ const MONTHS_NAMES = [
     'jul', 'ago', 'set', 'out', 'nov', 'dez'
 ];
 
-export const MonthPickerModal = ({ isVisible, onClose, selectedDate, onSelectMonth }: MonthPickerModalProps) => {
+export const MonthPickerModal = ({ isVisible, onClose, selectedDate, onSelectMonth, onResetToCurrentMonth}: MonthPickerModalProps) => {
     // Estado local para permitir navegar pelos anos dentro do modal antes de confirmar
     const [currentYear, setCurrentYear] = useState(selectedDate.getFullYear());
+    const today = new Date();
+    const isCurrentMonth =
+    selectedDate.getMonth() === today.getMonth() &&
+    selectedDate.getFullYear() === today.getFullYear();
 
     useEffect(() => {
         if (isVisible) {
@@ -90,7 +95,23 @@ export const MonthPickerModal = ({ isVisible, onClose, selectedDate, onSelectMon
                                 );
                             })}
                         </View>
-                        
+
+                        {!isCurrentMonth && (
+                            <View style={monthPickerStyles.contaienrIsMonth}>
+                                <TouchableOpacity
+                                    style={monthPickerStyles.buttonIsMonth}
+                                    activeOpacity={0.7}
+                                    onPress={() => {
+                                        onResetToCurrentMonth();
+                                        onClose();
+                                    }}
+                                >
+                                    <Text style={monthPickerStyles.txtIsMonth}>
+                                        Ir para mês atual
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
                     </View>
                 </TouchableWithoutFeedback>
             </TouchableOpacity>
