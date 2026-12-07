@@ -130,19 +130,19 @@ export const agendaHeaderStyles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         paddingVertical: a(8),
-    },
+    }, 
     dateCircle: {
         width: td(30),
         height: td(30),
         borderRadius: td(15),
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'center', 
     },
     dateCircleActive: {
         backgroundColor: Colors.corScreen, 
     },
-    dateCircleActiveToday:{
-        backgroundColor: Colors.errorDisable,
+    dateCircleActiveToday: {
+        backgroundColor: Colors.corScreen,
     },
     dayOfMonthText: {
         fontSize: td(14),
@@ -153,9 +153,9 @@ export const agendaHeaderStyles = StyleSheet.create({
         color: Colors.white,
         fontFamily: fonts.robotoBold
     },
-    activeTextCircleToday:{
-        color: Colors.error,
-        fontFamily: fonts.robotoBold
+    activeTextCircleToday: {
+        color: '#D95F00',
+        fontFamily: fonts.robotoBold,
     },
 
     drawerHandle: {

@@ -11,20 +11,20 @@ import { Ionicons } from '@expo/vector-icons';
 interface DailyQueueProps {
   queue: AppointmentDetail[];
   onViewAll: () => void;
-  onItemAction: (appointmentId: string) => void;
+  onItemPress: (appointment: AppointmentDetail) => void;
 }
 
 export const DailyQueue: React.FC<DailyQueueProps> = ({
   queue,
   onViewAll,
-  onItemAction,
+  onItemPress,
 }) => { 
   return (
     <View style={styles.section}>
-      <Pressable style={styles.header} onPress={onViewAll} > 
+      <TouchableOpacity style={styles.header} onPress={onViewAll} > 
         <Text style={styles.title}>Fila do Dia</Text>
         <Ionicons name="chevron-forward" size={td(18)} color={Colors.corScreenDisable} />
-      </Pressable>
+      </TouchableOpacity>
 
       <View style={[styles.container, queue.length === 0 && styles.containerEmpty]}>
         {queue.length === 0 ? (
@@ -36,7 +36,7 @@ export const DailyQueue: React.FC<DailyQueueProps> = ({
             <Text style={styles.emptySubtitle}>
               Nenhum agendamento previsto para hoje. Aproveite para organizar a loja ou adicionar um cliente manualmente.
             </Text>
-          </View>
+          </View> 
         ) : (
           <FlashList
             data={queue}
@@ -45,7 +45,7 @@ export const DailyQueue: React.FC<DailyQueueProps> = ({
               <QueueItem
                 item={item}
                 isLast={index === queue.length - 1}
-                onAction={onItemAction}
+                onPress={onItemPress}
               />
             )}
             scrollEnabled={false}
@@ -58,14 +58,15 @@ export const DailyQueue: React.FC<DailyQueueProps> = ({
 
 const styles = StyleSheet.create({
   section: {
-    marginBottom: a(80),
+    marginBottom: a(20),
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: a(16),
-    marginHorizontal: l(5),
+    paddingVertical:a(5),
+    marginHorizontal: l(5)
   },
   title: {
     fontSize: td(16),

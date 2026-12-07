@@ -27,7 +27,7 @@ const timeToMinutes = (timeStr: string) => {
   const [h, m] = timeStr.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
 };
-
+ 
 export default function NovoAgendamentoScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -205,7 +205,7 @@ export default function NovoAgendamentoScreen() {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Novo agendamento</Text>
         <View style={{ width: td(32) }} />
-      </View>
+      </View> 
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -393,14 +393,15 @@ export default function NovoAgendamentoScreen() {
           } else {
             setStartTime(chosenDate);
           }
-        }}
+        }} 
       />
       )}
 
       {/* BOTÃO SALVAR FIXO NO RODAPÉ */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, a(20)) }]}>
-        <TouchableOpacity
-          style={[styles.btnSave, !canSave && styles.btnSaveDisabled]}
+        {canSave &&
+          <TouchableOpacity
+          style={[styles.btnSave]}
           activeOpacity={0.85}
           disabled={!canSave}
           onPress={handleSave}
@@ -411,6 +412,8 @@ export default function NovoAgendamentoScreen() {
             <Text style={styles.btnSaveText}>SALVAR</Text>
           )}
         </TouchableOpacity>
+        }
+        
       </View>
     </View>
   );
@@ -506,13 +509,11 @@ const styles = StyleSheet.create({
     fontSize: td(12),
     fontFamily: fonts.robotoRegular,
     color: Colors.corTextSecondary,
-    marginTop: a(2),
+    marginTop: a(2), 
   },
   clearClientBtn: {
     padding: l(4),
   },
-
-  // 2. Inputs com Floating Label recortado na borda
   fieldWrapper: {
     marginBottom: a(20),
     position: 'relative',
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
     fontSize: td(10),
     fontFamily: fonts.robotoBold,
     color: Colors.corTextInfo,
-    letterSpacing: 0.4,
+    letterSpacing: 0.5,
   },
   outlinedInputBox: {
     flexDirection: 'row',
@@ -549,7 +550,7 @@ const styles = StyleSheet.create({
     color: Colors.corTextTitle,
   },
   inputPlaceholderText: {
-    color: '#94A3B8',
+    color: Colors.corTextSearch,
     fontFamily: fonts.robotoRegular,
   },
   serviceMetaSubtext: {
@@ -563,11 +564,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: l(10),
   },
-
-  // 4. Card de Funcionário com suporte à faixa laranja de alerta
   employeeCardContainer: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: Colors.borderHairLine,
     borderRadius: td(10),
     backgroundColor: Colors.white,
     overflow: 'hidden',
@@ -612,12 +611,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.robotoMedium,
     color: Colors.white,
   },
-
-  // Rodapé
   footer: {
     paddingHorizontal: l(16),
     paddingTop: a(12),
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.white
   },
   btnSave: {
     backgroundColor: Colors.corButton,
@@ -627,7 +624,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   btnSaveDisabled: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: Colors.corButtonDisable,
   },
   btnSaveText: {
     fontSize: td(14),

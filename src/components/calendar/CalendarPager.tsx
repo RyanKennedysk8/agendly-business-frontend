@@ -1,22 +1,24 @@
 import React, { useRef, useState, useMemo, useEffect } from 'react';
-import { View, StyleSheet, Text, ActivityIndicator, ScrollView, Dimensions } from 'react-native';
+import { View, StyleSheet, Text, ActivityIndicator, ScrollView, Dimensions, Pressable } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { AgendaHeader } from './AgendaHeader';
-import { StaffDailyView } from './StaffDailyView'; 
-import { MonthPickerModal } from './MonthPickerModal'; 
-import { DailyLoadingPlaceholder } from './DailyLoadingPlaceholder'; 
+import { StaffDailyView } from './StaffDailyView';
+import { MonthPickerModal } from './MonthPickerModal';
+import { DailyLoadingPlaceholder } from './DailyLoadingPlaceholder';
 
 import { useAgendaNavigation, ViewMode } from '../../hooks/useAgendaNavigation';
 import { useAgendaAppointments } from '@/hooks/useAgendaAppointments';
 import { useMyCompany } from '@/hooks/useMyCompany';
-import { useCompanyEmployees } from '@/hooks/useCompanyEmployees'; 
+import { useCompanyEmployees } from '@/hooks/useCompanyEmployees';
 import { FabCustom } from '../shared/FabCustom';
 import { Colors } from '@/colors/color';
 import { useManualAppointmentStore } from '@/store/useManualAppointmentStore';
 import { useRouter } from 'expo-router';
+import { a, l, td } from '@/constants/responsive';
+import { fonts } from '@/assets/fonts/fonts';
 
 const WINDOW_WIDTH = Dimensions.get('window').width;
-
 
 function getVisibleDaysForDate(baseDate: Date, viewMode: ViewMode): Date[] {
     const days: Date[] = [];
@@ -29,7 +31,7 @@ function getVisibleDaysForDate(baseDate: Date, viewMode: ViewMode): Date[] {
         const dayOfWeek = base.getDay();
         const startOfWeek = new Date(base);
         startOfWeek.setDate(base.getDate() - dayOfWeek);
-        
+
         for (let i = 0; i < 7; i++) {
             const d = new Date(startOfWeek);
             d.setDate(startOfWeek.getDate() + i);
@@ -40,33 +42,41 @@ function getVisibleDaysForDate(baseDate: Date, viewMode: ViewMode): Date[] {
 }
 
 export const CalendarPager = () => {
-    // Substituímos o PagerView pelo ScrollView nativo
     const router = useRouter();
     const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
     const [isMonthPickerVisible, setIsMonthPickerVisible] = useState(false);
-    
+
     const [transitionType, setTransitionType] = useState<'DAY' | 'MAJOR'>('DAY');
     const [isForcedLoading, setIsForcedLoading] = useState(false);
     const forcedLoadingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-    
-    const { 
-        selectedDate, 
+
+    const {
+        selectedDate,
         setSelectedDate,
-        viewMode, 
-        changeViewMode, 
+        viewMode,
+        changeViewMode,
         visibleDays
     } = useAgendaNavigation();
 
-    const { 
-        data: appointments = [], 
+    const {
+        data: appointments = [],
         isRefetching,
-        isFetching, 
-        refetch 
+        isFetching,
+        refetch
     } = useAgendaAppointments(selectedDate);
-
+ 
     const { data: company } = useMyCompany();
     const operatingHours = company?.operatingHours || [];
     const { data: employees = [] } = useCompanyEmployees();
+
+    const isToday = useMemo(() => {
+        const today = new Date();
+        return (
+            selectedDate.getDate() === today.getDate() &&
+            selectedDate.getMonth() === today.getMonth() &&
+            selectedDate.getFullYear() === today.getFullYear()
+        );
+    }, [selectedDate]);
 
     const triggerForcedLoading = (durationMs: number) => {
         setIsForcedLoading(true);
@@ -103,7 +113,6 @@ export const CalendarPager = () => {
         return getVisibleDaysForDate(nextDate, viewMode);
     }, [selectedDate, viewMode]);
 
-    // Ancoragem Silenciosa: Toda vez que a data muda por qualquer motivo, travamos o scroll no meio
     useEffect(() => {
         const timeout = setTimeout(() => {
             scrollRef.current?.scrollTo({ x: WINDOW_WIDTH, y: 0, animated: false });
@@ -113,33 +122,30 @@ export const CalendarPager = () => {
 
     const handleMomentumScrollEnd = (e: any) => {
         const x = e.nativeEvent.contentOffset.x;
-        
-        // Se arrastou para a página 0 (Passado)
+
         if (x < WINDOW_WIDTH / 2) {
-            setTransitionType('DAY'); 
-            triggerForcedLoading(400); // Reduzimos o tempo pois a animação física já cobriu a transição
+            setTransitionType('DAY');
+            triggerForcedLoading(400);
 
             const newDate = new Date(selectedDate);
             if (viewMode === 'DAY') newDate.setDate(newDate.getDate() - 1);
             else if (viewMode === 'WEEK') newDate.setDate(newDate.getDate() - 7);
-            
+
             setSelectedDate(newDate);
-        } 
-        // Se arrastou para a página 2 (Futuro)
-        else if (x > WINDOW_WIDTH * 1.5) {
-            setTransitionType('DAY');  
+        } else if (x > WINDOW_WIDTH * 1.5) {
+            setTransitionType('DAY');
             triggerForcedLoading(400);
 
             const newDate = new Date(selectedDate);
             if (viewMode === 'DAY') newDate.setDate(newDate.getDate() + 1);
             else if (viewMode === 'WEEK') newDate.setDate(newDate.getDate() + 7);
-            
+
             setSelectedDate(newDate);
         }
     };
 
     const handleHeaderDateNavigation = (direction: 'PREV' | 'NEXT', temporalMode: 'WEEK' | 'MONTH') => {
-        setTransitionType('MAJOR'); 
+        setTransitionType('MAJOR');
         triggerForcedLoading(800);
 
         const newDate = new Date(selectedDate);
@@ -150,16 +156,16 @@ export const CalendarPager = () => {
             newDate.setDate(1);
             newDate.setMonth(newDate.getMonth() + (direction === 'NEXT' ? 1 : -1));
         }
-        
+
         setSelectedDate(newDate);
     };
 
     const handleSelectMonthYear = (year: number, month: number) => {
-        setTransitionType('MAJOR'); 
+        setTransitionType('MAJOR');
         const newDate = new Date(selectedDate);
         newDate.setFullYear(year);
         newDate.setMonth(month);
-        newDate.setDate(1); 
+        newDate.setDate(1);
         setSelectedDate(newDate);
     };
 
@@ -168,10 +174,31 @@ export const CalendarPager = () => {
         changeViewMode('DAY', date);
     };
 
-     const handleManualSchedule = () => {
+    const handleGoToToday = () => {
+        const today = new Date();
+        const isDifferentMonth =
+            selectedDate.getMonth() !== today.getMonth() ||
+            selectedDate.getFullYear() !== today.getFullYear();
+
+        if (isDifferentMonth) {
+            setTransitionType('MAJOR');
+            triggerForcedLoading(500);
+        } else {
+            setTransitionType('DAY');
+        }
+
+        changeViewMode('DAY', today);
+    };
+
+    const handleManualSchedule = () => {
         useManualAppointmentStore.getState().initForm();
         router.push('/(shared)/novo-agendamento/' as any);
-      };
+    };
+
+    const handlePressEmployees = () => {
+        useManualAppointmentStore.getState().initForm();
+        router.push('/(stack)/funcionarios/' as any);
+    };
 
     const handleOpenMonthPicker = () => setIsMonthPickerVisible(true);
     const handleCloseMonthPicker = () => setIsMonthPickerVisible(false);
@@ -183,13 +210,14 @@ export const CalendarPager = () => {
             }
 
             return (
-                <StaffDailyView 
-                    date={daysArray[0]} 
-                    appointments={appointments} 
-                    employees={employees} 
-                    operatingHours={operatingHours} 
-                    isRefetching={isRefetching} 
-                    onRefresh={refetch} 
+                <StaffDailyView
+                    date={daysArray[0]}
+                    appointments={appointments}
+                    employees={employees}
+                    operatingHours={operatingHours}
+                    isRefetching={isRefetching}
+                    onRefresh={refetch}
+                    onPressEmployees={handlePressEmployees}
                 />
             );
         } else {
@@ -203,10 +231,10 @@ export const CalendarPager = () => {
 
     return (
         <View style={styles.container}>
-            <AgendaHeader 
+            <AgendaHeader
                 selectedDate={selectedDate}
                 visibleDays={visibleDays}
-                onOpenMonthPicker={handleOpenMonthPicker} 
+                onOpenMonthPicker={handleOpenMonthPicker}
                 onDayPress={handleHeaderDayPress}
                 onNavigateDate={handleHeaderDateNavigation}
             />
@@ -219,7 +247,7 @@ export const CalendarPager = () => {
                 overScrollMode="never"
                 showsHorizontalScrollIndicator={false}
                 onMomentumScrollEnd={handleMomentumScrollEnd}
-                contentOffset={{ x: WINDOW_WIDTH, y: 0 }} 
+                contentOffset={{ x: WINDOW_WIDTH, y: 0 }}
                 scrollEventThrottle={16}
                 style={styles.pager}
             >
@@ -234,7 +262,7 @@ export const CalendarPager = () => {
                 </View>
             </ScrollView>
 
-            <MonthPickerModal 
+            <MonthPickerModal
                 isVisible={isMonthPickerVisible}
                 onClose={handleCloseMonthPicker}
                 selectedDate={selectedDate}
@@ -247,7 +275,27 @@ export const CalendarPager = () => {
                     );
                 }}
             />
-            <FabCustom color={Colors.corScreen} onPress={handleManualSchedule}/>
+
+            {!isToday && (
+                <View style={styles.todayFabWrapper} pointerEvents="box-none">
+                    <Animated.View
+                        entering={FadeInDown.duration(200)}
+                        exiting={FadeOutDown.duration(180)}
+                    >
+                        <Pressable
+                            onPress={handleGoToToday}
+                            style={({ pressed }) => [
+                                styles.todayFab,
+                                pressed && styles.todayFabPressed,
+                            ]}
+                        >
+                            <Text style={styles.todayFabText}>Hoje</Text>
+                        </Pressable>
+                    </Animated.View>
+                </View>
+            )}
+
+            <FabCustom color={Colors.corScreen} onPress={handleManualSchedule} />
 
             {transitionType === 'MAJOR' && isLoadingData && (
                 <View style={styles.globalOverlay}>
@@ -263,10 +311,47 @@ const styles = StyleSheet.create({
     pager: { flex: 1 },
     placeholderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' },
     placeholderText: { color: '#64748B' },
+    todayFabWrapper: {
+        position: 'absolute',
+        bottom: a(20),
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+        zIndex: 100,
+    },
+    todayFab: {
+        height: td(40),
+        paddingHorizontal: l(20),
+        borderRadius: td(100),
+        marginBottom:a(4),
+        backgroundColor: Colors.white,
+        borderWidth:1,
+        borderColor:Colors.borderHairLine,
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 4,
+        },
+        shadowOpacity: 0.12,
+        shadowRadius: 8,
+        elevation: 4,
+    },
+    todayFabPressed: {
+        opacity: 0.85,
+        transform: [{ scale: 0.97 }],
+    },
+    todayFabText: {
+        color: Colors.corText,
+        fontSize: td(13),
+        fontFamily: fonts.robotoBold,
+        letterSpacing: 0.5,
+    },
     globalOverlay: {
-        width:1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        zIndex: 1000, 
+        ...StyleSheet.absoluteFill,
+        backgroundColor: 'rgba(0,0,0,0.45)',
+        zIndex: 1000,
         justifyContent: 'center',
         alignItems: 'center',
     }

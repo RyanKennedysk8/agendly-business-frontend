@@ -17,7 +17,7 @@ interface MonthViewProps {
 const WEEK_DAYS_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 export const MonthView = ({ selectedDate, setSelectedDate, appointments = [], isRefetching, onRefresh}: MonthViewProps) => {
-    
+     
     //  Memoriza a matriz matemática do mês atual
     const monthMatrix = useMemo(() => generateMonthMatrix(selectedDate), [selectedDate]);
 

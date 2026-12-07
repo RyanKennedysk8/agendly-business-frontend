@@ -22,7 +22,7 @@ export const SearchHeaderScreens = ({
   placeHolder,
   onBack,
   searchValue,
-  onSearchChange,
+  onSearchChange, 
 }: HeaderScreensProps) => {
   const insets = useSafeAreaInsets();
 

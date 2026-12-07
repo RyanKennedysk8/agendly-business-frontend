@@ -803,8 +803,7 @@ const styles = StyleSheet.create({
     gap: a(6),
   },
   paymentCardActive: {
-    borderColor: Colors.corButton,
-    backgroundColor: Colors.corButtonOff,
+    borderColor: Colors.corButton
   },
   paymentCardError: {
     borderColor: Colors.error,
@@ -878,8 +877,8 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontSize: td(18),
-    fontFamily: fonts.robotoMedium,
-    color: Colors.corButton,
+    fontFamily: fonts.robotoBold,
+    color: Colors.corScreen,
   },
   footer: {
     backgroundColor: Colors.white,

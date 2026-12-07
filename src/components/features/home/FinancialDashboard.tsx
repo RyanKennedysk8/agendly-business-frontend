@@ -85,7 +85,7 @@ export const FinancialDashboard: React.FC<FinancialDashboardProps> = ({
 
 const styles = StyleSheet.create({
   section: {
-    marginBottom: a(32),
+    marginBottom: a(20),
   },
   sectionHeaderRow: {
     flexDirection: 'row',

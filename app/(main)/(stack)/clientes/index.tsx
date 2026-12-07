@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
-
+import Toast from 'react-native-toast-message';
+import { useLinkClientToAppointment } from '@/hooks/useLinkClientToAppointment';
 import { l, a, td } from '@/constants/responsive';
 import { Colors } from '@/colors/color';
 import { fonts } from '@/assets/fonts/fonts';
@@ -26,8 +27,13 @@ const formatPhone = (phone: string) => {
 export default function ClientesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode, appointmentId } = useLocalSearchParams<{
+    mode?: string;
+    appointmentId?: string;
+  }>();
   const isSelectMode = mode === 'select';
+
+  const { mutateAsync: linkClient, isPending: isLinking } = useLinkClientToAppointment();
 
   const setClient = useManualAppointmentStore((state) => state.setClient);
   const selectedClientId = useManualAppointmentStore((state) => state.client?.id);
@@ -60,7 +66,33 @@ export default function ClientesScreen() {
   );
 
   const handleSelectCustomer = useCallback(
-    (item: ClientSummaryDTO) => {
+    async (item: ClientSummaryDTO) => {
+      // Fluxo 1: Vinculando cliente a um agendamento já existente (vindo de AgendamentoDetalheScreen)
+      if (appointmentId) {
+        if (isLinking) return;
+        try {
+          await linkClient({
+            appointmentId,
+            companyClientId: item.id,
+            clientPhone: item.phone,
+          });
+          Toast.show({
+            type: 'success',
+            text1: 'Cliente vinculado',
+            text2: `${item.name} foi associado ao agendamento.`,
+          });
+          router.back();
+        } catch (error: any) {
+          Toast.show({
+            type: 'error',
+            text1: 'Erro ao vincular cliente',
+            text2: error?.response?.data?.error || 'Tente novamente.',
+          });
+        }
+        return;
+      }
+
+      // Fluxo 2: Selecionando cliente para um novo agendamento manual
       setClient({
         id: item.id,
         name: item.name,
@@ -69,7 +101,7 @@ export default function ClientesScreen() {
       });
       router.back();
     },
-    [setClient, router]
+    [appointmentId, isLinking, linkClient, setClient, router]
   );
 
   const handleWhatsApp = (phone: string) => {

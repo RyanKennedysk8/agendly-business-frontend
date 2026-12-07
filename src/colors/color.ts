@@ -97,51 +97,50 @@ export type ColorPalette = {
     NO_SHOW = 'NO_SHOW',
   }
    
-   export const StatusTheme: Record<
-   AppointmentStatus,
-   { bg: string; text: string; border: string }
- > = {
-   [AppointmentStatus.PENDING_CONFIRMATION]: {
-     bg: '#FEF08A',
-     text: '#713F12',
-     border: '#FDE047',
-   },
- 
-   [AppointmentStatus.CONFIRMED]: {
-     bg: '#E0F2FE',
-     text: '#075985',
-     border: '#BAE6FD',
-   },
- 
-   [AppointmentStatus.AWAITING_COMPLETION]: {
-     bg: '#F3E8FF',
-     text: '#6B21A8',
-     border: '#D8B4FE',
-   },
- 
-   [AppointmentStatus.COMPLETED]: {
-     bg: '#DCFCE7',
-     text: '#166534',
-     border: '#BBF7D0',
-   },
- 
-   [AppointmentStatus.CANCELLED_BY_CLIENT]: {
-     bg: '#F1F5F9',
-     text: '#475569',
-     border: '#E2E8F0',
-   },
- 
-   [AppointmentStatus.CANCELLED_BY_COMPANY]: {
-     bg: '#FEE2E2',
-     text: '#991B1B',
-     border: '#FECACA',
-   },
- 
-   [AppointmentStatus.NO_SHOW]: {
-     bg: '#FECACA',
-     text: '#7F1D1D',
-     border: '#FCA5A5',
-   },
- };
-  
+export const StatusTheme: Record<
+  AppointmentStatus,
+  { bg: string; text: string; border: string }
+> = {
+  [AppointmentStatus.PENDING_CONFIRMATION]: {
+    bg: '#FEF3A2',
+    text: '#854D0E',
+    border: '#FACC15',
+  },
+
+  [AppointmentStatus.CONFIRMED]: {
+    bg: '#D6EEFF',
+    text: '#075985',
+    border: '#7DD3FC',
+  },
+
+  [AppointmentStatus.AWAITING_COMPLETION]: {
+    bg: '#EEDBFF',
+    text: '#7025A8',
+    border: '#C084FC',
+  },
+
+  [AppointmentStatus.COMPLETED]: {
+    bg: '#CFF5DC',
+    text: '#166534',
+    border: '#86DDA5',
+  },
+
+  [AppointmentStatus.CANCELLED_BY_CLIENT]: {
+    bg: '#E9EEF5',
+    text: '#475569',
+    border: '#CBD5E1',
+  },
+
+  [AppointmentStatus.CANCELLED_BY_COMPANY]: {
+    bg: '#FFE0E0',
+    text: '#B42318',
+    border: '#FDA4A4',
+  },
+
+  [AppointmentStatus.NO_SHOW]: {
+    bg: '#FFCACA',
+    text: '#991B1B',
+    border: '#F87171',
+  },
+};
   export type ColorKey = keyof typeof Colors;

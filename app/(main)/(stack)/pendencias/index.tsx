@@ -122,7 +122,7 @@ export default function PendenciasScreen() {
             if (item.type === 'header') {
               return (
               <View></View>
-              ); 
+              );
             }
             return (
               <AttendanceCard

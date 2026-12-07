@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { td, a, l } from '@/constants/responsive';
@@ -12,7 +12,7 @@ import { formatClientDisplayName, getDisplayStatus, getStatusIcon, getStatusLabe
 interface Props {
   item: AppointmentDetail;
   isLast: boolean;
-  onAction: (appointmentId: string) => void;
+  onPress: (appointment: AppointmentDetail) => void;
 }
 
 const formatTime = (date: string) => {
@@ -21,8 +21,8 @@ const formatTime = (date: string) => {
 
 export const QueueItem: React.FC<Props> = ({
   item,
-  isLast,
-  onAction,
+  isLast, 
+  onPress,
 }) => {
   const { status: displayStatus, theme } = getThemeForAppointment(item);
 
@@ -33,7 +33,7 @@ export const QueueItem: React.FC<Props> = ({
     displayStatus === AppointmentStatus.NO_SHOW;
 
   return (
-    <View
+    <TouchableOpacity
       style={[
         styles.container,
         {
@@ -41,6 +41,8 @@ export const QueueItem: React.FC<Props> = ({
           borderLeftColor: theme.text, 
         },
       ]}
+      onPress={() => onPress(item)}
+
     >
       <View style={styles.timeBox}>
         <Text style={styles.timeText}>
@@ -57,7 +59,7 @@ export const QueueItem: React.FC<Props> = ({
           {item.serviceName}
         </Text>
 
-        <View style={styles.professionalRow}>
+        <View style={styles.professionalRow}> 
           <Text style={styles.professional}>
             Com: {item.employeeName ?? 'Sem profissional'}
           </Text>
@@ -70,21 +72,19 @@ export const QueueItem: React.FC<Props> = ({
         </View>
       </View>
 
-      <Pressable
+      <View
         style={[
           styles.actionBtn,
           disabled && { opacity: 0.4 },
         ]}
-        onPress={() => onAction(item.appointmentId)}
-        disabled={disabled}
       >
         <Ionicons
           name={getStatusIcon(displayStatus)}
           size={td(24)}
           color={theme.text}
         />
-      </Pressable>
-    </View>
+      </View>
+    </TouchableOpacity>
   );
 };
 

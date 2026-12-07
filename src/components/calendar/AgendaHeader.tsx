@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Dimensions, Pressable, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, Dimensions, Pressable, ScrollView, ScrollViewInstance } from 'react-native';
 import Animated, { 
     LinearTransition, 
     Easing, 
@@ -84,7 +84,7 @@ const getNavDates = (baseDate: Date, isMonth: boolean) => {
     }
 
     return { prevDate: prev, nextDate: next };
-};
+}; 
 
 const DRAWER_TRANSITION = LinearTransition.duration(500).easing(Easing.out(Easing.cubic));
 
@@ -97,7 +97,7 @@ export const AgendaHeader = ({
 }: AgendaHeaderProps) => {
     
     const [isDrawerExpanded, setIsDrawerExpanded] = useState(false);
-    const scrollRef = useRef<ScrollView>(null);
+    const scrollRef = useRef<ScrollViewInstance>(null);
     const insets = useSafeAreaInsets();
 
     const dayNum = selectedDate.getDate().toString().padStart(2, '0');
@@ -162,7 +162,7 @@ export const AgendaHeader = ({
                             <View style={[
                                 agendaHeaderStyles.dateCircle,
                                 isActive && agendaHeaderStyles.dateCircleActive,
-                                isToday && isActive && { backgroundColor: Colors.errorDisable, borderColor:Colors.error, borderWidth:0.5},
+                                isToday && isActive && { backgroundColor: '#FFF0E3', borderColor:Colors.error, borderWidth:0.5},
                             ]}>
                                 <Text
                                     style={[

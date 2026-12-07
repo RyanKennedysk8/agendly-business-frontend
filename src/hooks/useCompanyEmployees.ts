@@ -18,7 +18,7 @@ export interface EmployeeSummaryDTO {
   daysOff: string[];
   specificOperatingHours: OperatingHourDTO[];
 }
-
+ 
 export const useCompanyEmployees = () => {
   return useQuery({
     queryKey: ['company-employees'],

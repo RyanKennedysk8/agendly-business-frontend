@@ -23,15 +23,30 @@ export const getDisplayStatus = (item: AppointmentDetail | any): UIAppointmentSt
 
 export const getStatusLabel = (status: UIAppointmentStatus) => {
   switch (status) {
-    case AppointmentStatus.CONFIRMED: return 'Aguardando';
-    case 'IN_PROGRESS': return 'Em atendimento';
-    case AppointmentStatus.AWAITING_COMPLETION: return 'Pendente (Aguardando Ação)';
-    case AppointmentStatus.COMPLETED: return 'Finalizado';
-    case AppointmentStatus.PENDING_CONFIRMATION: return 'Pendente Confirmação';
+    case AppointmentStatus.CONFIRMED:
+      return 'Confirmado';
+
+    case 'IN_PROGRESS':
+      return 'Em atendimento';
+
+    case AppointmentStatus.AWAITING_COMPLETION:
+      return 'Aguardando checkout';
+
+    case AppointmentStatus.COMPLETED:
+      return 'Finalizado';
+
+    case AppointmentStatus.PENDING_CONFIRMATION:
+      return 'Aguardando confirmação';
+
     case AppointmentStatus.CANCELLED_BY_CLIENT:
-    case AppointmentStatus.CANCELLED_BY_COMPANY: return 'Cancelado';
-    case AppointmentStatus.NO_SHOW: return 'Não compareceu';
-    default: return 'Desconhecido';
+    case AppointmentStatus.CANCELLED_BY_COMPANY:
+      return 'Cancelado';
+
+    case AppointmentStatus.NO_SHOW:
+      return 'Não compareceu';
+
+    default:
+      return 'Desconhecido';
   }
 };
 
@@ -56,10 +71,9 @@ export const getThemeForAppointment = (item: AppointmentDetail | any) => {
   const theme = displayStatus === 'IN_PROGRESS' 
     ? { bg: '#E0E7FF', text: '#4338CA', border: '#C7D2FE' } // Azul Indigo dinâmico
     : StatusTheme[displayStatus as AppointmentStatus] || StatusTheme[AppointmentStatus.CONFIRMED];
-
   return { status: displayStatus, theme };
 };
-
+ 
 export const formatClientDisplayName = (clientName?: string | null): string => {
   if (!clientName) return 'Sem nome';
   const normalized = clientName.trim().toLowerCase();

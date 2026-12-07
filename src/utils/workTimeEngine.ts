@@ -86,21 +86,36 @@ export const getDailyWorkBounds = (
 };
  
 export const isSlotClosedForEmployee = (
-    employee: any, 
-    date: Date, 
+    employee: any,
+    date: Date,
     timeStr: string, // Ex: '14:15'
     storeOperatingHours: any[]
 ): boolean => {
     const todayStr = DAYS_MAP[date.getDay()];
-    
-    const storeSchedule = storeOperatingHours?.find((h: any) => h.daysOfWeek?.includes(todayStr));
-    const empSchedule = employee?.specificOperatingHours?.find((h: any) => h.daysOfWeek?.includes(todayStr));
-    
-    const isUsingStoreSchedule = !empSchedule;
-    const scheduleToUse = isUsingStoreSchedule ? storeSchedule : empSchedule;
 
+    // 1. Verifica folga pontual na data (YYYY-MM-DD)
+    if (Array.isArray(employee?.daysOff) && employee.daysOff.length > 0) {
+        const yyyy = date.getFullYear();
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const dd = String(date.getDate()).padStart(2, '0');
+        const dateIso = `${yyyy}-${mm}-${dd}`;
+        if (employee.daysOff.includes(dateIso)) {
+            return true;
+        }
+    }
+
+    const hasCustomSchedule =
+        Array.isArray(employee?.specificOperatingHours) &&
+        employee.specificOperatingHours.length > 0;
+
+    // 2. Define a fonte da verdade sem misturar grade própria com grade da loja
+    const scheduleToUse = hasCustomSchedule
+        ? employee.specificOperatingHours.find((h: any) => h.daysOfWeek?.includes(todayStr))
+        : storeOperatingHours?.find((h: any) => h.daysOfWeek?.includes(todayStr));
+
+    // Se tem grade própria e o dia não está nela -> dia fechado (todos os slots hachurados)
     if (!scheduleToUse || !scheduleToUse.openingTime || !scheduleToUse.closingTime || scheduleToUse.isDayOff) {
-        return true; 
+        return true;
     }
 
     const parseTime = (str: string) => {
@@ -112,25 +127,18 @@ export const isSlotClosedForEmployee = (
     const workStart = parseTime(scheduleToUse.openingTime);
     const workEnd = parseTime(scheduleToUse.closingTime);
 
-    // Bloqueia antes e depois do expediente
+    // Bloqueia antes da abertura e depois do fechamento
     if (slotMinutes < workStart || slotMinutes >= workEnd) {
         return true;
     }
 
-    // Busca os intervalos do funcionário
-    let breaks = extractBreaks(scheduleToUse);
-    
-    // Herança inteligente: Se o funcionário tem horário específico mas não cadastrou pausa, puxa a pausa da loja
-    if (!isUsingStoreSchedule && breaks.length === 0) {
-        breaks = extractBreaks(storeSchedule);
-    }
-
-    // Aplica o bloqueio do intervalo (Hachuras diagonais)
+    // 3. Bloqueia intervalos/almoço da grade ativa
+    const breaks = extractBreaks(scheduleToUse);
     for (const brk of breaks) {
         if (brk.startTime && brk.endTime) {
             const bStart = parseTime(brk.startTime);
             const bEnd = parseTime(brk.endTime);
-            
+
             if (slotMinutes >= bStart && slotMinutes < bEnd) {
                 return true;
             }

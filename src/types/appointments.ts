@@ -47,7 +47,7 @@ export interface AppointmentDetailDTO {
     serviceId: string;
     serviceName: string;
     serviceDuration: number;
-    
+  
     // Detalhes da Empresa
     companyId: string;
     companyName: string;
@@ -91,8 +91,10 @@ createdAt:string;
 notes?:string;
 
 // Detalhes do cliente
+// Em AppointmentDetailDTO e AppointmentDetail:
 clientId?: string;
 clientName?: string;
+clientPhone?: string;
 clientAvatarUrl?: string;
 
 // Detalhes do serviço

@@ -8,7 +8,7 @@ import { Colors } from '@/colors/color';
 interface DailyLoadingPlaceholderProps {
     date: Date;
 }
-
+ 
 export const DailyLoadingPlaceholder = ({ date }: DailyLoadingPlaceholderProps) => {
     const day = date.getDate().toString().padStart(2, '0');
     const month = date.toLocaleDateString('pt-BR', { month: 'long' });

@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.borderHairLine,
   
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.6,
+    shadowOpacity: 0.4,
     shadowRadius: 4,
     elevation: 2, 
   },

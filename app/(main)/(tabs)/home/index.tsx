@@ -17,6 +17,7 @@ import { useDailyQueue } from '@/hooks/useDailyQueue';
 import { useMyCompany } from '@/hooks/useMyCompany';
 import { useFinancialSummary } from '@/hooks/useFinancialSummary';
 import { useManualAppointmentStore } from '@/store/useManualAppointmentStore';
+import { useAppointmentDetailStore } from '@/store/useAppointmentDetailStore';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -60,10 +61,16 @@ export default function HomeScreen() {
   const handleViewQueue = () => router.push('/(main)/(stack)/pendencias' as any);
   // Leva direto para a Stack de Balanço Financeiro ao clicar no card da Home
   const handleViewFinance = () => router.push('/(main)/(stack)/financeiro' as any);
+
   const handleManualSchedule = () => {
     useManualAppointmentStore.getState().initForm();
     router.push('/(shared)/novo-agendamento/' as any);
-  };
+  }; 
+
+  const handleOpenAppointmentDetail = (appt: any) => {
+          useAppointmentDetailStore.getState().setSelectedAppointment(appt);
+          router.push('/(shared)/agendamento-detalhe' as any);
+  }; 
 
   return (
     <View style={styles.container}>
@@ -120,13 +127,13 @@ export default function HomeScreen() {
             <DailyQueue 
               queue={queueData}  
               onViewAll={handleViewQueue} 
-              onItemAction={(id) => console.log(`Ação no item ${id}`)} 
+              onItemPress={handleOpenAppointmentDetail} 
             />
           )}
         </Animated.View>
       </ScrollView>
     </View>
-  );
+  ); 
 }
 
 const styles = StyleSheet.create({
@@ -137,7 +144,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: { 
     paddingHorizontal: l(10), 
-    paddingBottom: a(10),
     paddingTop: a(10),
     alignSelf: 'center', 
     width: '100%',

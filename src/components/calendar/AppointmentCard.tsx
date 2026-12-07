@@ -93,7 +93,7 @@ export const AppointmentCard = memo(({ appointment, onPress }: AppointmentCardPr
             </>
         );
     };
-
+ 
     return (
         <TouchableOpacity
             activeOpacity={0.8}

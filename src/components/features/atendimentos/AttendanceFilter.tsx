@@ -54,28 +54,32 @@ export const AttendanceFilter: React.FC<Props> = ({ activeFilter, onChange }) =>
 
 const styles = StyleSheet.create({
   container: {
-    maxHeight: a(35),
-    paddingHorizontal:l(5)
+    maxHeight: a(50),
+    paddingHorizontal:l(10),
   },
   content: {
     alignItems: 'center',
+    gap:l(8),
+    
   },
   pill: {
     paddingHorizontal: l(10),
-    paddingVertical: a(10),
-    borderBottomWidth: 2,
+    paddingVertical: a(8),
+    borderRadius:td(10),
+    marginBottom:a(5),
+    backgroundColor:Colors.corContainer,
     borderColor: 'transparent',
   },
   pillActive: {
-    borderBottomColor: Colors.corButton,
+    backgroundColor: Colors.corButton,
   },
   text: {
-    fontSize: td(13),
+    fontSize: td(12),
     fontFamily: fonts.robotoRegular,
-    color: Colors.corTextSecondary,
+    color: Colors.corText,
   },
   textActive: {
-    color: Colors.corButton,
+    color: Colors.white,
     fontFamily: fonts.robotoMedium,
   },
 });

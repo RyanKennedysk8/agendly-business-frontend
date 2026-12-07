@@ -17,7 +17,7 @@ export const EditeProfileHeader = ({ title, onBack }: EditeProfileHeaderProps) =
     <View style={[styles.containerProfileCustom, { paddingTop: insets.top, height: a(40) + insets.top }]}>
       <View style={styles.sideContainer}>
         <TouchableOpacity style={styles.btnIcon} onPress={onBack} hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}>
-          <Ionicons name='chevron-back' size={td(26)} color={Colors.corText}/>
+          <Ionicons name='chevron-back' size={td(22)} color={Colors.corTextTitle}/>
         </TouchableOpacity>
       </View>
       
@@ -29,7 +29,7 @@ export const EditeProfileHeader = ({ title, onBack }: EditeProfileHeaderProps) =
       <View style={styles.sideContainer}/>
     </View>
   );
-};
+}; 
 
 const styles = StyleSheet.create({
   containerProfileCustom: {
@@ -51,10 +51,12 @@ const styles = StyleSheet.create({
   btnIcon: {
     justifyContent: 'center',
     alignItems: 'flex-start',
+    width: td(32),
+    height: td(32),
   },
   txtTitle: {
-    fontSize: td(18),
-    fontFamily: fonts.robotoBold, 
-    color:Colors.corTextTitle
+    fontSize: td(17),
+    fontFamily: fonts.robotoBold,
+    color: Colors.corTextTitle,
   }
 });

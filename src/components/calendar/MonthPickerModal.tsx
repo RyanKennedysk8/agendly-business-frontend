@@ -16,8 +16,7 @@ interface MonthPickerModalProps {
 const MONTHS_NAMES = [
     'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 
     'jul', 'ago', 'set', 'out', 'nov', 'dez'
-];
-
+]; 
 export const MonthPickerModal = ({ isVisible, onClose, selectedDate, onSelectMonth, onResetToCurrentMonth}: MonthPickerModalProps) => {
     // Estado local para permitir navegar pelos anos dentro do modal antes de confirmar
     const [currentYear, setCurrentYear] = useState(selectedDate.getFullYear());

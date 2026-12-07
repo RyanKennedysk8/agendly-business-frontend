@@ -18,7 +18,7 @@ export const useDailyQueue = () => {
     queryKey: ['daily-queue'],
     queryFn: async () => {
       const now = new Date();
-      
+       
       // Começo do dia: 00:00:00
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
       // Fim do dia: 23:59:59
